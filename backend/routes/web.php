@@ -1,0 +1,29 @@
+<?php
+
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ThemeController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DashboardController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+});
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::prefix('admin')->name('admin.')->group(function () {
+        Route::resource('products', ProductController::class)->except(['show']);
+        Route::get('theme', [ThemeController::class, 'edit'])->name('theme.edit');
+        Route::put('theme', [ThemeController::class, 'update'])->name('theme.update');
+    });
+});

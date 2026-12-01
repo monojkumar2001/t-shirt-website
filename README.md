@@ -1,35 +1,65 @@
-# Vitrine Store (Shopify OS 2.0)
+# Vitrine — Next.js + Laravel
 
-A complete Online Store 2.0 theme built around the **Vitrine** walk-in 3D store section (`sections/vs-store.liquid`).
+Owned-data storefront: **Next.js** (`frontend/`) for the SEO-facing site, **Laravel** (`backend/`) for the API. Design is locked to the Vitrine preview (static room in the homepage iframe for now).
 
-## Quick start
+## Structure
 
-1. Install [Shopify CLI](https://shopify.dev/docs/api/shopify-cli).
-2. From this folder:
+| Path | Role |
+|------|------|
+| `frontend/` | Next.js 16 App Router + Tailwind |
+| `backend/` | Laravel 13 API (Sanctum ready) + MySQL |
+| `preview/` | Original design-lock HTML (reference) |
+| Shopify theme files | Reference only — not the runtime stack |
+
+## Run locally
+
+### Backend (API on `:8000`)
 
 ```bash
-shopify theme push --unpublished
+cd backend
+composer install
+# MySQL DB `vitrine` (root@127.0.0.1, empty password by default on Laragon)
+php artisan migrate --seed
+php artisan serve
 ```
 
-3. In admin: **Online Store → Themes → Customize**.
-4. The homepage already includes the **Vitrine** section with demo cut-outs enabled.
+Admin login (browser):
 
-## Connect real products
+- URL: [http://127.0.0.1:8000/login](http://127.0.0.1:8000/login)
+- Email: `admin@vitrine.test`
+- Password: `password`
 
-1. Upload transparent PNG/WebP cut-outs (Content → Files), or use product images that are already cut-outs.
-2. In the Vitrine section, add **Product** blocks (rail / caps / shoes / bags) **or** assign collections.
-3. Optional product metafield: `custom.cutout` (file/image).
-4. Turn off **Show demo cut-outs from theme assets**.
-5. Set **After adding to the cart** to open the theme drawer (default) or go to the cart page.
+Admin pages:
 
-## Theme structure
+- Dashboard: `/dashboard`
+- Products list / add / edit / delete: `/admin/products`
+- Theme colors: `/admin/theme`
 
-- `layout/theme.liquid` — base layout, header/footer groups, cart drawer
-- `sections/vs-store.liquid` — Vitrine 3D store
-- `templates/index.json` — homepage with Vitrine
-- `assets/vs-*.webp` — bundled demo cut-outs, mannequin, posters
-- `_source/cutouts/` — original nested source images (not uploaded)
+API endpoints:
 
-## Cart integration
+- `GET /api/vitrine` — room items + theme
+- `GET /api/theme` — theme colors / CSS variables
+- `GET /api/products` — product list
+- `GET /api/products/{slug}` — product detail
 
-Header cart control `#cart-icon-bubble` and `[data-cart-count]` match Vitrine’s fly-to-cart selectors. The `cart-drawer` custom element supports Dawn-style `renderContents` / `getSectionsToRender` hooks.
+### Frontend (site on `:3000`)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+`frontend/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+```
+
+Open [http://localhost:3000](http://localhost:3000) — homepage serves the design-locked Vitrine via `/vitrine-static`.
+
+## Next steps
+
+- Replace the iframe with a React port that fetches `/api/vitrine`
+- Filament admin for products / cutouts
+- Auth + cart + BD payments
