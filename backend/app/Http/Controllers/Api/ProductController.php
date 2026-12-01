@@ -42,7 +42,9 @@ class ProductController extends Controller
             'price' => $product->formattedPrice(),
             'price_cents' => $product->price_cents,
             'currency' => $product->currency,
-            'cutout' => url($product->cutout_path),
+            'cutout' => str_starts_with((string) $product->cutout_path, '/')
+                ? $product->cutout_path
+                : '/'.ltrim((string) $product->cutout_path, '/'),
         ];
 
         if ($detailed) {

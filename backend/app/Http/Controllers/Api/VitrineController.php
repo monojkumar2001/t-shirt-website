@@ -23,7 +23,10 @@ class VitrineController extends Controller
 
         $items = $products->map(function (Product $product) {
             $price = $product->formattedPrice();
-            $imageUrl = url($product->cutout_path);
+            // Relative /cutouts/... so the Next.js storefront can load textures same-origin (WebGL needs CORS otherwise).
+            $imageUrl = str_starts_with((string) $product->cutout_path, '/')
+                ? $product->cutout_path
+                : '/'.ltrim((string) $product->cutout_path, '/');
             $firstVariant = $product->variants->first();
 
             $variants = $product->variants->map(function ($variant) use ($product, $price) {
