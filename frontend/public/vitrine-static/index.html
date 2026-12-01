@@ -5352,8 +5352,7 @@
       <script type="application/json" data-words>"Clothing|Caps|Bags|Shoes"</script>
     </virtual-store>
   </section>
-  <p class="demo-banner">This is a demo of a Shopify section. Product links and the bag are simulated here; on your store they use your own products, Shopify's cart and your theme's cart drawer.</p>
-  <script type="module">
+ <script type="module">
 
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js';
 
@@ -6142,39 +6141,135 @@ if (!customElements.get('virtual-store')) {
     }
     toast(text) { const box = this.querySelector('[data-toast]'); if (!text) return; box.innerHTML = ''; const p = document.createElement('p'); p.textContent = text; box.appendChild(p); clearTimeout(box._t); box._t = setTimeout(() => { box.innerHTML = ''; }, 4000); }
   }
-  async function applyThemeFromApi() {
-    const params = new URLSearchParams(location.search);
-    const api = (params.get('api') || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
-    try {
-      const res = await fetch(api + '/theme');
-      if (!res.ok) throw new Error('theme ' + res.status);
-      const data = await res.json();
-      const colors = data.colors || {};
-      const map = {
-        wall: '--vs-wall',
-        floor: '--vs-floor',
-        wood: '--vs-wood',
-        feature: '--vs-feature',
-        metal: '--vs-metal',
-        glow: '--vs-glow',
-        ink: '--vs-ink',
-        logo_ink: '--vs-logo-ink',
-        ok: '--vs-ok'
-      };
-      const root = document.documentElement;
-      Object.keys(map).forEach(function (key) {
-        if (colors[key]) root.style.setProperty(map[key], colors[key]);
-      });
-      if (colors.wall) {
-        document.body.style.background = colors.wall;
-        document.documentElement.style.background = colors.wall;
-      }
-    } catch (e) {
-      console.warn('virtual-store: theme API unavailable, using defaults', e);
+  function applyThemeColors(colors) {
+    const map = {
+      wall: '--vs-wall',
+      floor: '--vs-floor',
+      wood: '--vs-wood',
+      feature: '--vs-feature',
+      metal: '--vs-metal',
+      glow: '--vs-glow',
+      ink: '--vs-ink',
+      logo_ink: '--vs-logo-ink',
+      ok: '--vs-ok'
+    };
+    const root = document.documentElement;
+    Object.keys(map).forEach(function (key) {
+      if (colors[key]) root.style.setProperty(map[key], colors[key]);
+    });
+    if (colors.wall) {
+      document.body.style.background = colors.wall;
+      root.style.background = colors.wall;
     }
   }
 
-  applyThemeFromApi().finally(function () {
+  function rebuildLists(el, items) {
+    const list = el.querySelector('[data-list]');
+    const grid = el.querySelector('[data-flat]');
+    if (list) list.innerHTML = '';
+    if (grid) grid.innerHTML = '';
+    items.forEach(function (it, k) {
+      if (list) {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.pick = String(k);
+        b.textContent = it.title;
+        li.appendChild(b);
+        list.appendChild(li);
+      }
+      if (grid) {
+        const a = document.createElement('a');
+        a.className = 'vs-card';
+        a.href = it.product ? it.product.url : '#';
+        const pic = document.createElement('span');
+        pic.className = 'vs-card-pic';
+        const im = document.createElement('img');
+        im.src = it.thumb || it.image;
+        im.alt = it.title;
+        im.loading = 'lazy';
+        im.width = 480;
+        im.height = 600;
+        pic.appendChild(im);
+        const n = document.createElement('span');
+        n.className = 'vs-card-name';
+        n.textContent = it.title;
+        a.append(pic, n);
+        if (it.product) {
+          const pr = document.createElement('span');
+          pr.className = 'vs-card-price';
+          pr.textContent = it.product.price;
+          a.appendChild(pr);
+        }
+        grid.appendChild(a);
+      }
+    });
+  }
+
+  function localizeCutout(url) {
+    if (!url || typeof url !== 'string') return url;
+    try {
+      const path = url.startsWith('http') ? new URL(url).pathname : url;
+      const file = path.split('/').pop();
+      if (file && /\.(webp|png|jpe?g|gif)$/i.test(file)) return '/cutouts/' + file;
+    } catch (e) {}
+    return url;
+  }
+
+  function localizeItems(items) {
+    return items.map(function (it) {
+      const next = Object.assign({}, it);
+      next.image = localizeCutout(it.image);
+      next.thumb = localizeCutout(it.thumb);
+      if (it.product) {
+        next.product = Object.assign({}, it.product);
+        if (Array.isArray(it.product.images)) {
+          next.product.images = it.product.images.map(function (img) {
+            return Object.assign({}, img, {
+              src: localizeCutout(img.src),
+              thumb: localizeCutout(img.thumb)
+            });
+          });
+        }
+      }
+      return next;
+    });
+  }
+
+  async function bootstrapFromApi() {
+    const params = new URLSearchParams(location.search);
+    const api = (params.get('api') || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+    const el = document.querySelector('virtual-store');
+    try {
+      const res = await fetch(api + '/vitrine');
+      if (!res.ok) throw new Error('vitrine ' + res.status);
+      const data = await res.json();
+      if (data.theme) applyThemeColors(data.theme);
+      if (data.brand && el) {
+        el.dataset.brand = data.brand;
+        const mast = el.querySelector('.vs-mast b');
+        if (mast) mast.textContent = data.brand;
+      }
+      if (data.slogan && el) el.dataset.slogan = data.slogan;
+      if (Array.isArray(data.items) && el) {
+        const items = localizeItems(data.items);
+        const slot = el.querySelector('[data-items]');
+        if (slot) slot.textContent = JSON.stringify(items);
+        rebuildLists(el, items);
+      }
+    } catch (e) {
+      console.warn('virtual-store: API unavailable, using embedded demo items', e);
+      try {
+        const themeRes = await fetch(api + '/theme');
+        if (themeRes.ok) {
+          const themeData = await themeRes.json();
+          if (themeData.colors) applyThemeColors(themeData.colors);
+        }
+      } catch (_) {}
+    }
+  }
+
+  bootstrapFromApi().finally(function () {
     customElements.define('virtual-store', VirtualStore);
   });
 }

@@ -2,7 +2,6 @@
 .DS_Store
 Thumbs.db
 .idea/
-.vscode/
 
 # Frontend
 frontend/node_modules/
@@ -27,3 +26,5 @@ backend/auth.json
 npm-debug.log*
 .npmrc
 .shopify/
+config.bat
+node_modules
