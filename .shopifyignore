@@ -1,0 +1,14 @@
+_source/
+_tools/
+_*.py
+_*.js
+*.md
+.git/
+.vscode/
+.cursor/
+node_modules/
+package-lock.json
+package.json
+.npmrc
+assets/vs-asset-map.json
+snippets/vs-demo-catalog.json

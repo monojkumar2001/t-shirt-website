@@ -1,0 +1,20 @@
+{
+  "current": {
+    "color_background": "#f4f1ec",
+    "color_text": "#111111",
+    "color_button": "#111111",
+    "color_button_label": "#ffffff",
+    "brand_name": "Vitrine",
+    "cart_type": "drawer"
+  },
+  "presets": {
+    "Default": {
+      "color_background": "#f4f1ec",
+      "color_text": "#111111",
+      "color_button": "#111111",
+      "color_button_label": "#ffffff",
+      "brand_name": "Vitrine",
+      "cart_type": "drawer"
+    }
+  }
+}

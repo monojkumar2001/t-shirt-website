@@ -1,0 +1,43 @@
+<section class="section-pad">
+  <div class="page-width">
+    <h1 style="margin:0 0 24px;">{{ 'cart.title' | t }}</h1>
+    {%- if cart.item_count == 0 -%}
+      <p>{{ 'cart.empty' | t }}</p>
+      <p><a class="btn" href="{{ routes.all_products_collection_url }}">{{ '404.link' | t }}</a></p>
+    {%- else -%}
+      <form action="{{ routes.cart_url }}" method="post">
+        <div style="display:grid;gap:16px;">
+          {%- for item in cart.items -%}
+            <div class="cart-line">
+              {%- if item.image -%}
+                <img src="{{ item.image | image_url: width: 160 }}" alt="{{ item.product.title | escape }}" width="72" height="88">
+              {%- endif -%}
+              <div>
+                <div><strong>{{ item.product.title }}</strong></div>
+                <div>
+                  <label>
+                    Qty
+                    <input type="number" name="updates[]" value="{{ item.quantity }}" min="0">
+                  </label>
+                </div>
+                <div>{{ item.final_line_price | money }}</div>
+              </div>
+            </div>
+          {%- endfor -%}
+        </div>
+        <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn" type="submit" name="update">{{ 'cart.update' | t }}</button>
+          <button class="btn" type="submit" name="checkout">{{ 'cart.checkout' | t }}</button>
+        </div>
+      </form>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Cart",
+  "settings": [],
+  "enabled_on": { "templates": ["cart"] }
+}
+{% endschema %}

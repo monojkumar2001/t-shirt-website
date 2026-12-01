@@ -1,0 +1,13 @@
+<footer class="site-footer">
+  <div class="site-footer__brand">{{ settings.brand_name | default: shop.name | escape }}</div>
+  <div class="site-footer__meta">
+    {{ 'footer.powered' | t }} · {{ 'now' | date: '%Y' }}
+  </div>
+</footer>
+
+{% schema %}
+{
+  "name": "Footer",
+  "settings": []
+}
+{% endschema %}

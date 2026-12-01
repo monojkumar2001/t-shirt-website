@@ -1,0 +1,44 @@
+<header class="site-header">
+  <a class="site-header__brand" href="{{ routes.root_url }}">
+    {%- if settings.logo != blank -%}
+      {{ settings.logo | image_url: height: 56 | image_tag: alt: shop.name, loading: 'eager' }}
+    {%- else -%}
+      {{ settings.brand_name | default: shop.name | escape }}
+    {%- endif -%}
+  </a>
+
+  <nav class="site-header__nav" aria-label="{{ 'accessibility.main_navigation' | t }}">
+    <a class="nav-hide-mobile" href="{{ routes.root_url }}">{{ 'general.home' | t }}</a>
+    <a class="nav-hide-mobile" href="{{ routes.collections_url }}">{{ 'general.catalog' | t }}</a>
+    <a class="nav-hide-mobile" href="{{ routes.cart_url }}">{{ 'general.cart' | t }}</a>
+
+    <a
+      id="cart-icon-bubble"
+      class="cart-icon-button"
+      href="{{ routes.cart_url }}"
+      aria-controls="cart-drawer"
+      data-cart-drawer-toggle
+      aria-label="{{ 'general.cart' | t }}"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M6 8h12l-1 12H7L6 8z"/>
+        <path d="M9 8a3 3 0 0 1 6 0"/>
+      </svg>
+      <span class="cart-count-bubble"{% if cart.item_count == 0 %} hidden{% endif %}>
+        <span aria-hidden="true" data-cart-count>{{ cart.item_count }}</span>
+      </span>
+    </a>
+  </nav>
+</header>
+
+{% schema %}
+{
+  "name": "Header",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Brand and cart settings are in Theme settings."
+    }
+  ]
+}
+{% endschema %}

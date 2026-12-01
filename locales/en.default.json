@@ -1,0 +1,50 @@
+{
+  "general": {
+    "home": "Home",
+    "catalog": "Catalog",
+    "cart": "Cart",
+    "search": "Search"
+  },
+  "accessibility": {
+    "skip_to_content": "Skip to content",
+    "main_navigation": "Main navigation",
+    "close": "Close"
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty.",
+    "subtotal": "Subtotal",
+    "view": "View cart",
+    "checkout": "Checkout",
+    "update": "Update"
+  },
+  "products": {
+    "add_to_cart": "Add to cart",
+    "sold_out": "Sold out",
+    "price": "Price"
+  },
+  "collections": {
+    "title": "Collections",
+    "empty": "No products in this collection yet.",
+    "product_count": {
+      "one": "{{ count }} product",
+      "other": "{{ count }} products"
+    }
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search products",
+    "no_results": "No results found for “{{ terms }}”."
+  },
+  "404": {
+    "title": "Page not found",
+    "subtext": "The page you requested does not exist.",
+    "link": "Continue shopping"
+  },
+  "footer": {
+    "powered": "A walk-in virtual store theme"
+  },
+  "gift_cards": {
+    "issued": "Here's your gift card"
+  }
+}
