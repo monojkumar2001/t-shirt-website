@@ -12,7 +12,7 @@ export default function Home() {
   return (
     <main className="h-svh w-full">
       <iframe
-        title="Vitrine virtual store"
+        title="vibesveste virtual store"
         src={src}
         className="h-full w-full border-0"
         allow="fullscreen"

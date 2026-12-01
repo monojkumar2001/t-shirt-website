@@ -15,9 +15,9 @@ const archivo = Archivo({
 });
 
 export const metadata: Metadata = {
-  title: "Vitrine | Virtual Store",
+  title: "vibesveste | Virtual Store",
   description:
-    "A walk-in 3D storefront. Browse clothing, caps, shoes and bags in a virtual room.",
+    "vibesveste — a walk-in 3D storefront. Browse clothing, caps, shoes and bags in a virtual room.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

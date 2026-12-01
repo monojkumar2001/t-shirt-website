@@ -86,7 +86,7 @@ class VitrineController extends Controller
         $theme = Setting::theme();
 
         return response()->json([
-            'brand' => config('app.name', 'Vitrine'),
+            'brand' => config('app.name', 'vibesveste'),
             'slogan' => 'Made to be worn · since 2026',
             'theme' => $theme,
             'items' => $items,
