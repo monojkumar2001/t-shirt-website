@@ -1,15 +1,13 @@
-# Vitrine — Next.js + Laravel
+# vibesveste — Next.js + Laravel
 
-Owned-data storefront: **Next.js** (`frontend/`) for the SEO-facing site, **Laravel** (`backend/`) for the API. Design is locked to the Vitrine preview (static room in the homepage iframe for now).
+Owned-data storefront: **Next.js** (`frontend/`) for the SEO-facing site, **Laravel** (`backend/`) for the API + admin.
 
 ## Structure
 
 | Path | Role |
 |------|------|
 | `frontend/` | Next.js 16 App Router + Tailwind |
-| `backend/` | Laravel 13 API (Sanctum ready) + MySQL |
-| `preview/` | Original design-lock HTML (reference) |
-| Shopify theme files | Reference only — not the runtime stack |
+| `backend/` | Laravel 13 API + admin (Sanctum ready) + MySQL |
 
 ## Run locally
 
