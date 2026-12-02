@@ -15,7 +15,11 @@ class VitrineController extends Controller
     public function __invoke(): JsonResponse
     {
         $products = Product::query()
-            ->with(['category', 'variants'])
+            ->with([
+                'category',
+                'variants',
+                'images' => fn ($query) => $query->orderBy('sort_order'),
+            ])
             ->where('is_active', true)
             ->where('show_in_vitrine', true)
             ->orderBy('sort_order')
@@ -71,12 +75,23 @@ class VitrineController extends Controller
                     'options' => ['Size'],
                     'values' => [$sizes],
                     'swatches' => [array_fill(0, count($sizes), null)],
-                    'images' => [[
-                        'id' => $product->id,
-                        'src' => $imageUrl,
-                        'thumb' => $imageUrl,
-                        'alt' => $product->title,
-                    ]],
+                    'images' => $product->images->isNotEmpty()
+                        ? $product->images->map(fn ($image) => [
+                            'id' => $image->id,
+                            'src' => str_starts_with((string) $image->path, '/')
+                                ? $image->path
+                                : '/'.ltrim((string) $image->path, '/'),
+                            'thumb' => str_starts_with((string) $image->path, '/')
+                                ? $image->path
+                                : '/'.ltrim((string) $image->path, '/'),
+                            'alt' => $image->alt_text ?? $product->title,
+                        ])->values()->all()
+                        : [[
+                            'id' => $product->id,
+                            'src' => $imageUrl,
+                            'thumb' => $imageUrl,
+                            'alt' => $product->title,
+                        ]],
                     'description' => $product->description,
                     'single' => false,
                     'plans' => [],

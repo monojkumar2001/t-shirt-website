@@ -4,17 +4,31 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
     protected $fillable = [
         'category_id',
+        'brand_id',
         'slug',
+        'product_code',
         'title',
         'kind',
         'description',
         'price_cents',
+        'buy_price_cents',
+        'old_price_cents',
+        'stock_quantity',
+        'sold_count',
+        'warranty',
+        'return_policy',
+        'whatsapp_number',
+        'delivery_time',
+        'seo_title',
+        'seo_description',
+        'seo_keywords',
         'currency',
         'cutout_path',
         'cutout_width',
@@ -37,14 +51,49 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    public function colors(): BelongsToMany
+    {
+        return $this->belongsToMany(Color::class)->orderBy('sort_order')->orderBy('name');
+    }
+
+    public function sizes(): BelongsToMany
+    {
+        return $this->belongsToMany(Size::class)->orderBy('sort_order')->orderBy('name');
+    }
+
     public function variants(): HasMany
     {
         return $this->hasMany(ProductVariant::class);
     }
 
+    public function details(): HasMany
+    {
+        return $this->hasMany(ProductDetail::class);
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class);
+    }
+
     public function formattedPrice(): string
     {
         return self::formatMoney($this->price_cents);
+    }
+
+    public function formattedBuyPrice(): ?string
+    {
+        return $this->buy_price_cents === null ? null : self::formatMoney($this->buy_price_cents);
+    }
+
+    public function formattedOldPrice(): ?string
+    {
+        return $this->old_price_cents === null ? null : self::formatMoney($this->old_price_cents);
     }
 
     /** Indian Rupee format: ₹ + Indian digit grouping (e.g. ₹1,65,000.00) */
