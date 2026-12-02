@@ -34,7 +34,7 @@
                     <th>Price</th>
                     <th>Status</th>
                     <th>Vitrine</th>
-                    <th></th>
+                    <th>Action</th>
                 </tr>
                 </thead>
                 <tbody>

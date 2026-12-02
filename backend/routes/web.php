@@ -3,7 +3,11 @@
 use App\Http\Controllers\Admin\BrandController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ColorController;
+use App\Http\Controllers\Admin\CountryController;
+use App\Http\Controllers\Admin\DeliverySettingController;
+use App\Http\Controllers\Admin\DistrictController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\StateController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
@@ -29,7 +33,11 @@ Route::middleware('auth')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('brands', BrandController::class)->except(['show']);
         Route::resource('colors', ColorController::class)->except(['show']);
+        Route::resource('countries', CountryController::class)->except(['show']);
+        Route::resource('states', StateController::class)->except(['show']);
+        Route::resource('districts', DistrictController::class)->except(['show']);
         Route::get('theme', [ThemeController::class, 'edit'])->name('theme.edit');
         Route::put('theme', [ThemeController::class, 'update'])->name('theme.update');
+        Route::get('settings/shop-setting', [DeliverySettingController::class, 'edit'])->name('settings.shop-setting');
     });
 });

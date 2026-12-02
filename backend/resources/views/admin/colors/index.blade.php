@@ -25,7 +25,7 @@
                     <th>Hex code</th>
                     <th>Products</th>
                     <th>Sort order</th>
-                    <th></th>
+                    <th>Action</th>
                 </tr>
                 </thead>
                 <tbody>

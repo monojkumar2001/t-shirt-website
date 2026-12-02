@@ -91,7 +91,7 @@
                     <th>Title</th>
                     <th>Category</th>
                     <th>Price</th>
-                    <th></th>
+                    <th>Action</th>
                 </tr>
                 </thead>
                 <tbody>
