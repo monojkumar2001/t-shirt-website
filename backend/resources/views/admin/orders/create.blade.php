@@ -61,6 +61,53 @@
                     }
                     .pos-product:hover .pos-product-add { background: #3273f6; color: #ffffff; }
                     .pos-no-results { padding: .85rem .6rem; color: var(--muted); font-size: .88rem; }
+
+                    /* Cart table + quantity stepper */
+                    .pos-cart-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+                    .pos-cart-table thead th {
+                        padding: .45rem .5rem .65rem; text-align: left;
+                        color: var(--muted); font-size: .68rem; font-weight: 800;
+                        letter-spacing: .09em; text-transform: uppercase;
+                        border-bottom: 1px solid var(--line);
+                    }
+                    .pos-cart-table tbody td {
+                        padding: .8rem .5rem; vertical-align: middle;
+                        border-bottom: 1px solid var(--line); font-size: .92rem;
+                    }
+                    .pos-cart-table tbody tr:last-child td { border-bottom: 0; }
+                    .pos-cart-table tbody tr { transition: background .15s ease; }
+                    .pos-cart-table tbody tr:hover { background: #f8fafc; }
+                    .pos-cart-product { font-weight: 700; line-height: 1.3; }
+                    .pos-cart-each { color: var(--muted); white-space: nowrap; }
+                    .pos-cart-line { font-weight: 800; white-space: nowrap; }
+
+                    .pos-qty {
+                        display: inline-flex; align-items: center; gap: 2px;
+                        padding: 3px; border: 1px solid #dbe3ee; border-radius: 999px;
+                        background: #f1f5f9; transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+                    }
+                    .pos-qty:focus-within {
+                        background: #ffffff; border-color: #3273f6;
+                        box-shadow: 0 0 0 3px rgba(50, 115, 246, .15);
+                    }
+                    .pos-qty button {
+                        width: 30px; height: 30px; flex: 0 0 30px;
+                        display: grid; place-items: center;
+                        border: 0; border-radius: 50%; background: #ffffff;
+                        color: #2456c8; font-size: 1.05rem; font-weight: 800; line-height: 1;
+                        cursor: pointer; box-shadow: 0 1px 3px rgba(23, 35, 59, .14);
+                        transition: background .15s ease, color .15s ease, transform .1s ease;
+                    }
+                    .pos-qty button:hover:not(:disabled) { background: #3273f6; color: #ffffff; }
+                    .pos-qty button:active:not(:disabled) { transform: scale(.92); }
+                    .pos-qty button:disabled { opacity: .35; cursor: not-allowed; box-shadow: none; }
+                    .pos-qty input {
+                        width: 40px; padding: 0; border: 0; background: transparent;
+                        color: var(--ink); font: inherit; font-weight: 800; text-align: center;
+                        outline: none; appearance: textfield; -moz-appearance: textfield;
+                    }
+                    .pos-qty input::-webkit-outer-spin-button,
+                    .pos-qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
                 </style>
 
                 <section class="card form-section">
@@ -68,7 +115,7 @@
                     <div id="cart-empty" class="empty" style="padding:1.2rem;">
                         Search and add products. Size and color appear when the product has variants.
                     </div>
-                    <table id="cart-table" hidden>
+                    <table id="cart-table" class="pos-cart-table" hidden>
                         <thead>
                         <tr>
                             <th>Product</th>
@@ -202,12 +249,16 @@
                 cart.forEach(function (item) {
                     var row = document.createElement('tr');
                     row.innerHTML =
-                        '<td><strong></strong></td>' +
-                        '<td><input type="number" min="1" max="999" value="' + item.qty + '" style="width:76px;" data-qty="' + item.id + '">' +
+                        '<td><strong class="pos-cart-product"></strong></td>' +
+                        '<td><div class="pos-qty">' +
+                        '<button type="button" data-qty-dec="' + item.id + '" aria-label="Decrease quantity"' + (item.qty <= 1 ? ' disabled' : '') + '>−</button>' +
+                        '<input type="number" min="1" max="999" value="' + item.qty + '" data-qty="' + item.id + '" aria-label="Quantity">' +
+                        '<button type="button" data-qty-inc="' + item.id + '" aria-label="Increase quantity">+</button>' +
+                        '</div>' +
                         '<input type="hidden" name="items[' + index + '][product_id]" value="' + item.id + '">' +
                         '<input type="hidden" name="items[' + index + '][qty]" value="' + item.qty + '" data-qty-hidden="' + item.id + '"></td>' +
-                        '<td>' + money(item.price) + '</td>' +
-                        '<td>' + money(item.price * item.qty) + '</td>' +
+                        '<td class="pos-cart-each">' + money(item.price) + '</td>' +
+                        '<td class="pos-cart-line">' + money(item.price * item.qty) + '</td>' +
                         '<td><button class="btn btn-danger btn-sm" type="button" data-remove="' + item.id + '">Remove</button></td>';
                     row.querySelector('strong').textContent = item.title;
                     cartBody.appendChild(row);
@@ -332,11 +383,32 @@
                 renderSummary();
             });
 
+            cartBody.addEventListener('change', function (event) {
+                var input = event.target.closest('[data-qty]');
+                if (!input) return;
+                var item = cart.get(Number(input.getAttribute('data-qty')));
+                if (item) input.value = item.qty;
+            });
+
             cartBody.addEventListener('click', function (event) {
+                var stepButton = event.target.closest('[data-qty-inc], [data-qty-dec]');
+                if (stepButton) {
+                    var stepId = Number(stepButton.getAttribute('data-qty-inc') || stepButton.getAttribute('data-qty-dec'));
+                    var stepItem = cart.get(stepId);
+                    if (!stepItem) return;
+                    stepItem.qty = stepButton.hasAttribute('data-qty-inc')
+                        ? Math.min(999, stepItem.qty + 1)
+                        : Math.max(1, stepItem.qty - 1);
+                    renderCart();
+                    if (!results.hidden) renderResults(searchInput.value);
+                    return;
+                }
+
                 var button = event.target.closest('[data-remove]');
                 if (!button) return;
                 cart.delete(Number(button.getAttribute('data-remove')));
                 renderCart();
+                if (!results.hidden) renderResults(searchInput.value);
             });
 
             document.querySelectorAll('[data-delivery-area]').forEach(function (button) {
