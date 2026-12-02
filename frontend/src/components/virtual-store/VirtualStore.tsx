@@ -32,6 +32,27 @@ declare module "react" {
   }
 }
 
+/** Site LAN IP / phone diye khulle .env-er localhost oi device-ke bojhay —
+ *  tokhon API-r host current page-er host diye bodle nao, noile data asbe na. */
+function resolveApiBase(base: string): string {
+  try {
+    const u = new URL(base);
+    const host = window.location.hostname;
+    if (
+      (u.hostname === "localhost" || u.hostname === "127.0.0.1") &&
+      host &&
+      host !== "localhost" &&
+      host !== "127.0.0.1"
+    ) {
+      u.hostname = host;
+      return u.toString().replace(/\/$/, "");
+    }
+  } catch {
+    /* ager base-i thak */
+  }
+  return base;
+}
+
 type StoreElement = HTMLElement & {
   _initialItems?: unknown;
   _initialWords?: string;
@@ -66,6 +87,9 @@ function setupFallback(el: HTMLElement) {
       pic.className = "vs-card-pic";
       const im = document.createElement("img");
       im.src = it.thumb || it.image;
+      im.onerror = () => {
+        im.style.display = "none";
+      };
       im.alt = it.title;
       im.loading = "lazy";
       im.width = 480;
@@ -144,7 +168,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
     let cancelled = false;
     import("./engine")
       .then((m) => {
-        if (!cancelled) m.registerVirtualStore(apiBase);
+        if (!cancelled) m.registerVirtualStore(resolveApiBase(apiBase));
       })
       .catch((e) => console.warn("virtual-store: engine load failed", e));
     return () => {

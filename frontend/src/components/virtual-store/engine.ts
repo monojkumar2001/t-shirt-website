@@ -660,7 +660,10 @@ export function registerVirtualStore(apiBase) {
       const gal = $('[data-p-gal]'); gal.textContent = '';
       ((p && p.images) || []).forEach((m, k) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'vs-th'; b.dataset.img = m.id; b.setAttribute('role', 'listitem'); b.setAttribute('aria-label', m.alt || it.title);
-        const im = document.createElement('img'); im.src = m.thumb; im.alt = ''; im.loading = 'lazy'; im.width = 48; im.height = 56; b.appendChild(im);
+        const im = document.createElement('img'); im.src = m.thumb; im.alt = ''; im.loading = 'eager'; im.width = 48; im.height = 56;
+        // thumb load na hole product-er main image try koro, setao na hole broken icon-er bodle thumb lukao
+        im.onerror = () => { if (!im.dataset.fb && it.image && m.thumb !== it.image) { im.dataset.fb = '1'; im.src = it.image; } else b.style.display = 'none'; };
+        b.appendChild(im);
         b.addEventListener('click', () => this.zoom(k)); gal.appendChild(b);
       });
       const add = $('[data-p-add]'), opts = $('[data-p-opts]'), view = $('[data-p-view]');

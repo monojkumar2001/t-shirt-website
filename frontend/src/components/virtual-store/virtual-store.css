@@ -69,6 +69,7 @@ virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; paddi
 .vs-caption { position: absolute; left: 0; top: 0; z-index: 3; width: 260px; margin-left: -130px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.35s;
   font-size: 12px; line-height: 1.4; color: rgba(17, 17, 17, 0.7); will-change: transform; }
 .vs-caption b { font-weight: 600; color: #111; }
+.vs-caption.is-on { opacity: 1; }
 .vs-hint { color: rgba(255,255,255,0.8) !important; text-shadow: 0 1px 8px rgba(0,0,0,0.4);
 }
 .vs-hint { position: absolute; left: 0; right: 0; bottom: calc(clamp(16px, 3.2svh, 30px) + 54px); z-index: 3; text-align: center; font-size: 11px; letter-spacing: 0.08em; color: rgba(17, 17, 17, 0.5); pointer-events: none; transition: opacity 0.5s; }
