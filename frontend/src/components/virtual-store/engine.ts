@@ -607,6 +607,8 @@ export function registerVirtualStore(apiBase) {
         });
         const dq = detail.querySelector('[data-d-qty]');
         detail.querySelectorAll('[data-d-q]').forEach((b) => b.addEventListener('click', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (!v) return; dq.value = this.qtyFor(v, (Number(dq.value) || v.min) + Number(b.dataset.dQ) * (v.step || 1)); }));
+        const descToggle = detail.querySelector('[data-d-desc-toggle]');
+        if (descToggle) descToggle.addEventListener('click', () => this.toggleDescription());
       }
       const view = this.querySelector('[data-p-view]');
       if (view) view.addEventListener('click', (e) => { e.preventDefault(); this.openCartView(); });
@@ -627,7 +629,7 @@ export function registerVirtualStore(apiBase) {
       $('[data-d-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       $('[data-d-name]').textContent = it.title;
       { const brandEl = $('[data-d-brand]'); const brandName = (p.brand && (p.brand.name || p.brand)) || it.brand || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
-      $('[data-d-desc]').textContent = p.description || `${it.title} — part of the ${(it.category_name || this.catWord[it.cat] || '')} collection. Pick your size below and add it to your cart without leaving the store.`;
+      this.setDescription($('[data-d-desc]'), p.description, `${it.title} — part of the ${(it.category_name || this.catWord[it.cat] || '')} collection. Pick your size below and add it to your cart without leaving the store.`);
       const v = this.variant(i);
       $('[data-d-price]').textContent = v ? v.price : p.price;
       const was = $('[data-d-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
@@ -680,7 +682,61 @@ export function registerVirtualStore(apiBase) {
       const dq = $('[data-d-qty]'), pq = this.querySelector('[data-p-qty]');
       if (dq && pq) dq.value = pq.value || 1;
       d.hidden = false;
+      this.prepareDescriptionToggle();
       const x = $('[data-d-x]'); if (x) x.focus({ preventScroll: true });
+    }
+    setDescription(descEl, rawHtml, fallbackText) {
+      if (!descEl) return;
+      if (!rawHtml) { descEl.textContent = fallbackText || ''; return; }
+      const parsed = new DOMParser().parseFromString(String(rawHtml), 'text/html');
+      const allowed = new Set(['P', 'BR', 'DIV', 'SPAN', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'UL', 'OL', 'LI', 'A', 'H2', 'H3', 'H4', 'BLOCKQUOTE']);
+      const removeEntire = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'TITLE', 'NOSCRIPT', 'IMG', 'VIDEO', 'AUDIO', 'SOURCE']);
+      const clean = (parent) => {
+        [...parent.childNodes].forEach((child) => {
+          if (child.nodeType !== Node.ELEMENT_NODE) return;
+          const tag = child.tagName;
+          if (removeEntire.has(tag)) { child.remove(); return; }
+          if (!allowed.has(tag)) {
+            clean(child);
+            while (child.firstChild) parent.insertBefore(child.firstChild, child);
+            child.remove();
+            return;
+          }
+          clean(child);
+          [...child.attributes].forEach((attr) => {
+            if (tag === 'A' && attr.name.toLowerCase() === 'href') return;
+            child.removeAttribute(attr.name);
+          });
+          if (tag === 'A') {
+            const href = (child.getAttribute('href') || '').trim();
+            if (!/^(https?:|mailto:|tel:|\/|#)/i.test(href)) child.removeAttribute('href');
+            else if (/^https?:/i.test(href)) { child.setAttribute('target', '_blank'); child.setAttribute('rel', 'noopener noreferrer'); }
+          }
+        });
+      };
+      clean(parsed.body);
+      descEl.replaceChildren(...parsed.body.childNodes);
+    }
+    prepareDescriptionToggle() {
+      const box = this.querySelector('[data-d-desc-box]'), desc = this.querySelector('[data-d-desc]'), toggle = this.querySelector('[data-d-desc-toggle]');
+      if (!box || !desc || !toggle) return;
+      box.classList.add('is-collapsed');
+      toggle.hidden = true;
+      toggle.textContent = 'See more';
+      toggle.setAttribute('aria-expanded', 'false');
+      requestAnimationFrame(() => {
+        const needsToggle = desc.scrollHeight > box.clientHeight + 4;
+        toggle.hidden = !needsToggle;
+        if (!needsToggle) box.classList.remove('is-collapsed');
+      });
+    }
+    toggleDescription() {
+      const box = this.querySelector('[data-d-desc-box]'), toggle = this.querySelector('[data-d-desc-toggle]');
+      if (!box || !toggle) return;
+      const shouldExpand = box.classList.contains('is-collapsed');
+      box.classList.toggle('is-collapsed', !shouldExpand);
+      toggle.textContent = shouldExpand ? 'See less' : 'See more';
+      toggle.setAttribute('aria-expanded', String(shouldExpand));
     }
     closeDetail() {
       const d = this.querySelector('[data-detail]');

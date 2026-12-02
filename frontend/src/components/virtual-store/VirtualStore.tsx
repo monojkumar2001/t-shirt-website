@@ -370,7 +370,20 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
                   <s data-d-was hidden />
                 </p>
                 <p className="vs-brand" data-d-brand hidden />
-                <p className="vs-detail-desc" data-d-desc />
+                <div className="vs-detail-desc-wrap">
+                  <div className="vs-detail-desc-box is-collapsed" data-d-desc-box>
+                    <div className="vs-detail-desc" data-d-desc />
+                  </div>
+                  <button
+                    type="button"
+                    className="vs-desc-toggle"
+                    data-d-desc-toggle
+                    aria-expanded="false"
+                    hidden
+                  >
+                    See more
+                  </button>
+                </div>
                 <p className="vs-detail-stock" data-d-stock />
                 <div data-d-sizes-wrap>
                   <div className="vs-opt-top">
