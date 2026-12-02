@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
 
         Setting::putValue('theme', Setting::themeDefaults());
 
+        $this->call(CatalogOptionsSeeder::class);
         $this->call(VitrineSeeder::class);
     }
 }

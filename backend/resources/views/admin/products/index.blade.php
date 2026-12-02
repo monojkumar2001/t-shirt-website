@@ -59,7 +59,7 @@
                         </td>
                         <td class="actions">
                             <a class="btn btn-ghost btn-sm" href="{{ route('admin.products.edit', $product) }}">Edit</a>
-                            <form method="POST" action="{{ route('admin.products.destroy', $product) }}" onsubmit="return confirm('Delete this product?')">
+                            <form method="POST" action="{{ route('admin.products.destroy', $product) }}" class="js-delete-form" data-delete-title="Delete this product?" data-delete-text="&quot;{{ $product->title }}&quot; will be deleted. This cannot be undone.">
                                 @csrf
                                 @method('DELETE')
                                 <button class="btn btn-danger btn-sm" type="submit">Delete</button>

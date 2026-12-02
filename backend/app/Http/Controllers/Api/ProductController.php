@@ -11,7 +11,7 @@ class ProductController extends Controller
     public function index(): JsonResponse
     {
         $products = Product::query()
-            ->with('category')
+            ->with(['category', 'brand', 'colors', 'sizes'])
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
@@ -23,7 +23,15 @@ class ProductController extends Controller
     public function show(string $slug): JsonResponse
     {
         $product = Product::query()
-            ->with(['category', 'variants'])
+            ->with([
+                'category',
+                'brand',
+                'colors',
+                'sizes',
+                'variants',
+                'details' => fn ($query) => $query->orderBy('sort_order'),
+                'images' => fn ($query) => $query->orderBy('sort_order'),
+            ])
             ->where('slug', $slug)
             ->where('is_active', true)
             ->firstOrFail();
@@ -36,11 +44,32 @@ class ProductController extends Controller
         $data = [
             'id' => $product->id,
             'slug' => $product->slug,
+            'product_code' => $product->product_code,
             'title' => $product->title,
             'kind' => $product->kind,
             'category' => $product->category?->slug,
+            'brand' => $product->brand ? [
+                'id' => $product->brand->id,
+                'name' => $product->brand->name,
+                'slug' => $product->brand->slug,
+            ] : null,
+            'colors' => $product->colors->map(fn ($color) => [
+                'id' => $color->id,
+                'name' => $color->name,
+                'slug' => $color->slug,
+                'hex_code' => $color->hex_code,
+            ])->values(),
+            'sizes' => $product->sizes->map(fn ($size) => [
+                'id' => $size->id,
+                'name' => $size->name,
+                'slug' => $size->slug,
+            ])->values(),
             'price' => $product->formattedPrice(),
             'price_cents' => $product->price_cents,
+            'old_price' => $product->formattedOldPrice(),
+            'old_price_cents' => $product->old_price_cents,
+            'stock_quantity' => $product->stock_quantity,
+            'sold_count' => $product->sold_count,
             'currency' => $product->currency,
             'cutout' => str_starts_with((string) $product->cutout_path, '/')
                 ? $product->cutout_path
@@ -49,6 +78,25 @@ class ProductController extends Controller
 
         if ($detailed) {
             $data['description'] = $product->description;
+            $data['warranty'] = $product->warranty;
+            $data['return_policy'] = $product->return_policy;
+            $data['whatsapp_number'] = $product->whatsapp_number;
+            $data['delivery_time'] = $product->delivery_time;
+            $data['details'] = $product->details->map(fn ($detail) => [
+                'detail_type' => $detail->detail_type,
+                'description' => $detail->description,
+            ])->values();
+            $data['images'] = $product->images->map(fn ($image) => [
+                'path' => str_starts_with((string) $image->path, '/')
+                    ? $image->path
+                    : '/'.ltrim((string) $image->path, '/'),
+                'alt_text' => $image->alt_text,
+            ])->values();
+            $data['seo'] = [
+                'title' => $product->seo_title,
+                'description' => $product->seo_description,
+                'keywords' => $product->seo_keywords,
+            ];
             $data['variants'] = $product->variants;
         }
 

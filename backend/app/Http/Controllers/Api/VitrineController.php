@@ -11,11 +11,20 @@ class VitrineController extends Controller
 {
     /**
      * Items payload shaped for the Vitrine 3D room (same as preview data-items).
+     * Title, category, brand, sizes and colors all come from the product's
+     * own backend data, so the storefront panel stays fully dynamic.
      */
     public function __invoke(): JsonResponse
     {
         $products = Product::query()
-            ->with(['category', 'variants'])
+            ->with([
+                'category',
+                'brand',
+                'colors',
+                'sizes',
+                'variants',
+                'images' => fn ($query) => $query->orderBy('sort_order'),
+            ])
             ->where('is_active', true)
             ->where('show_in_vitrine', true)
             ->orderBy('sort_order')
@@ -29,13 +38,13 @@ class VitrineController extends Controller
                 : '/'.ltrim((string) $product->cutout_path, '/');
             $firstVariant = $product->variants->first();
 
-            $variants = $product->variants->map(function ($variant) use ($product, $price) {
+            $realVariants = $product->variants->map(function ($variant) use ($price) {
                 return [
                     'id' => $variant->id,
                     'options' => $variant->options,
                     'available' => $variant->available,
                     'price' => $variant->price_cents
-                        ? '$'.number_format($variant->price_cents / 100, 2)
+                        ? Product::formatMoney($variant->price_cents)
                         : $price,
                     'was' => '',
                     'min' => 1,
@@ -45,21 +54,101 @@ class VitrineController extends Controller
                 ];
             })->values();
 
-            $sizes = $product->variants
+            // Sizes: the product's own assigned sizes win, otherwise fall back
+            // to the sizes its variants already use.
+            $variantSizes = $product->variants
                 ->flatMap(fn ($v) => $v->options)
                 ->unique()
                 ->values()
                 ->all();
 
-            if ($sizes === []) {
-                $sizes = ['S', 'M', 'L', 'XL'];
+            $sizeNames = $product->sizes->isNotEmpty()
+                ? $product->sizes->pluck('name')->values()->all()
+                : $variantSizes;
+
+            if ($sizeNames === []) {
+                $sizeNames = ['S', 'M', 'L', 'XL'];
+            }
+
+            $colorNames = $product->colors->pluck('name')->values()->all();
+            $colorHexes = $product->colors->pluck('hex_code')->values()->all();
+
+            $hasOwnOptions = $product->sizes->isNotEmpty() || $product->colors->isNotEmpty();
+
+            if (! $hasOwnOptions) {
+                $options = ['Size'];
+                $values = [$sizeNames];
+                $swatches = [array_fill(0, count($sizeNames), null)];
+                $variants = $realVariants;
+                $selected = $firstVariant?->id;
+            } else {
+                // Build Size + Color options from this product's own data, and
+                // one selectable variant per size/color combination so the
+                // storefront's option picker works for both together.
+                $options = [];
+                $values = [];
+                $swatches = [];
+
+                if ($sizeNames !== []) {
+                    $options[] = 'Size';
+                    $values[] = $sizeNames;
+                    $swatches[] = array_fill(0, count($sizeNames), null);
+                }
+
+                if ($colorNames !== []) {
+                    $options[] = 'Color';
+                    $values[] = $colorNames;
+                    $swatches[] = collect($colorHexes)
+                        ->map(fn ($hex) => $hex ? ['color' => $hex] : null)
+                        ->all();
+                }
+
+                $sizeChoices = in_array('Size', $options, true) ? $sizeNames : [null];
+                $colorChoices = in_array('Color', $options, true) ? $colorNames : [null];
+
+                $variants = collect();
+                $comboIndex = 0;
+                foreach ($sizeChoices as $sizeChoice) {
+                    foreach ($colorChoices as $colorChoice) {
+                        $comboIndex++;
+                        $matching = $sizeChoice !== null
+                            ? $product->variants->first(fn ($v) => in_array($sizeChoice, $v->options ?? [], true))
+                            : $firstVariant;
+
+                        $comboOptions = [];
+                        if ($sizeChoice !== null) {
+                            $comboOptions[] = $sizeChoice;
+                        }
+                        if ($colorChoice !== null) {
+                            $comboOptions[] = $colorChoice;
+                        }
+
+                        $variants->push([
+                            'id' => $matching ? ($matching->id * 1000) + $comboIndex : ($product->id * 1000) + $comboIndex,
+                            'options' => $comboOptions,
+                            'available' => $matching ? (bool) $matching->available : true,
+                            'price' => $matching && $matching->price_cents
+                                ? Product::formatMoney($matching->price_cents)
+                                : $price,
+                            'was' => '',
+                            'min' => 1,
+                            'step' => 1,
+                            'max' => 0,
+                            'img' => null,
+                        ]);
+                    }
+                }
+                $selected = $variants->first()['id'] ?? $firstVariant?->id;
             }
 
             return [
                 'block' => null,
                 'cat' => $product->category->slug,
+                'category' => $product->category->slug,
+                'category_name' => $product->category->name,
                 'title' => $product->title,
                 'kind' => $product->kind,
+                'brand' => $product->brand?->name,
                 'swap' => false,
                 'image' => $imageUrl,
                 'thumb' => $imageUrl,
@@ -68,19 +157,43 @@ class VitrineController extends Controller
                     'id' => $product->id,
                     'url' => '/products/'.$product->slug,
                     'price' => $price,
-                    'options' => ['Size'],
-                    'values' => [$sizes],
-                    'swatches' => [array_fill(0, count($sizes), null)],
-                    'images' => [[
-                        'id' => $product->id,
-                        'src' => $imageUrl,
-                        'thumb' => $imageUrl,
-                        'alt' => $product->title,
-                    ]],
+                    'brand' => $product->brand ? [
+                        'id' => $product->brand->id,
+                        'name' => $product->brand->name,
+                        'slug' => $product->brand->slug,
+                    ] : null,
+                    'colors' => $product->colors->map(fn ($color) => [
+                        'id' => $color->id,
+                        'name' => $color->name,
+                        'slug' => $color->slug,
+                        'hex_code' => $color->hex_code,
+                    ])->values(),
+                    'sizes' => collect($sizeNames)->map(fn ($name) => ['name' => $name])->values(),
+                    'options' => $options,
+                    'values' => $values,
+                    'swatches' => $swatches,
+                    'images' => $product->images->isNotEmpty()
+                        ? $product->images->map(fn ($image) => [
+                            'id' => $image->id,
+                            'src' => str_starts_with((string) $image->path, '/')
+                                ? $image->path
+                                : '/'.ltrim((string) $image->path, '/'),
+                            'thumb' => str_starts_with((string) $image->path, '/')
+                                ? $image->path
+                                : '/'.ltrim((string) $image->path, '/'),
+                            'alt' => $image->alt_text ?? $product->title,
+                        ])->values()->all()
+                        : [[
+                            'id' => $product->id,
+                            'src' => $imageUrl,
+                            'thumb' => $imageUrl,
+                            'alt' => $product->title,
+                        ]],
+                    'description' => $product->description,
                     'single' => false,
                     'plans' => [],
                     'needsPlan' => false,
-                    'selected' => $firstVariant?->id,
+                    'selected' => $selected,
                     'variants' => $variants,
                 ],
             ];

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\BrandController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ColorController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Auth\LoginController;
@@ -23,6 +26,9 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('products', ProductController::class)->except(['show']);
+        Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::resource('brands', BrandController::class)->except(['show']);
+        Route::resource('colors', ColorController::class)->except(['show']);
         Route::get('theme', [ThemeController::class, 'edit'])->name('theme.edit');
         Route::put('theme', [ThemeController::class, 'update'])->name('theme.update');
     });
