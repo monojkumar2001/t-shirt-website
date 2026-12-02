@@ -550,6 +550,228 @@
             color: var(--muted); font-size: .78rem;
         }
         .settings-sidebar-note strong { display: block; color: var(--ink); font-size: .82rem; margin-bottom: .25rem; }
+        /* ---- Shop Sitemap URL (inner menu, below Delivery Charges) ---- */
+        .settings-sitemap {
+            display: grid; gap: .42rem; min-width: 0; max-width: 100%;
+            margin: .45rem 0 .15rem; padding: .8rem;
+            border: 1px solid var(--line); border-radius: 12px; background: #f8fafc;
+        }
+        .settings-sitemap label {
+            display: flex; align-items: center; gap: .45rem;
+            font-weight: 700; font-size: .82rem; color: var(--ink);
+        }
+        .settings-sitemap label svg { flex: 0 0 auto; color: #059669; }
+        .settings-sitemap p { margin: 0; color: var(--muted); font-size: .72rem; }
+        .settings-sitemap-row { display: flex; gap: .4rem; min-width: 0; }
+        .settings-sitemap-row input {
+            flex: 1 1 0; min-width: 0; height: 38px;
+            border: 1px solid var(--line); border-radius: 8px;
+            padding: .5rem .6rem; background: #ffffff; color: var(--ink);
+            font-size: .72rem;
+        }
+        .settings-sitemap-row input:focus {
+            outline: none; border-color: #3273f6; box-shadow: 0 0 0 4px rgba(50,115,246,.14);
+        }
+        .settings-sitemap-copy {
+            flex: 0 0 auto; display: inline-flex; align-items: center; gap: .32rem;
+            border: 0; border-radius: 8px; padding: 0 .68rem;
+            background: #17233b; color: #ffffff;
+            font-size: .72rem; font-weight: 700; cursor: pointer;
+        }
+        .settings-sitemap-copy:hover { background: #24365c; }
+        .settings-sitemap-help { color: var(--muted); font-size: .68rem; }
+        .settings-sitemap-copied { color: #15803d; font-size: .7rem; font-weight: 700; }
+        .settings-sitemap-copied[hidden] { display: none !important; }
+        .settings-sitemap[hidden] { display: none; }
+        .settings-nav-toggle {
+            width: 100%; background: transparent; border: 0;
+            font: inherit; text-align: left; cursor: pointer;
+        }
+        .settings-nav-toggle .settings-chevron {
+            margin-left: auto; transition: transform .18s ease;
+        }
+        .settings-nav-toggle[aria-expanded="true"] .settings-chevron { transform: rotate(180deg); }
+        .settings-sitemap-update { width: 100%; justify-content: center; }
+        /* ---- Shop Sitemap (right-side panel) ---- */
+        .delivery-tabs[hidden] { display: none !important; }
+        .delivery-panel-icon.is-sitemap { background: #059669; }
+        .sitemap-url-row { display: flex; gap: .6rem; min-width: 0; }
+        .sitemap-url-row input { flex: 1 1 0; min-width: 0; }
+        .sitemap-url-row .settings-sitemap-copy { height: 44px; padding: 0 1.1rem; font-size: .85rem; border-radius: 8px; }
+        /* ---- AI discovery (llms.txt, right-side panel) ---- */
+        .delivery-panel-icon.is-ai { background: #7c3aed; }
+        .ai-panel input[readonly] { background: #f8fafc !important; }
+        .ai-discovery-note {
+            display: flex; align-items: flex-start; gap: .45rem;
+            margin: .35rem 0 0; color: var(--muted); font-size: .82rem;
+        }
+        .ai-discovery-note svg { flex: 0 0 auto; margin-top: .12rem; }
+        /* ---- Facebook catalog feed (right-side panel) ---- */
+        .delivery-panel-icon.is-facebook { background: #1877f2; }
+        .facebook-panel input[readonly] { background: #f8fafc !important; }
+        .feed-code {
+            padding: .08rem .32rem; border-radius: 5px;
+            background: #f1f5f9; border: 1px solid var(--line);
+            font-size: .78em;
+        }
+        /* ---- Google Tag Manager (right-side panel) ---- */
+        .delivery-panel-icon.is-gtm { background: #2563eb; }
+        .tracking-hint {
+            display: flex; align-items: flex-start; gap: .4rem;
+            color: var(--muted); font-size: .78rem;
+        }
+        .tracking-hint svg { flex: 0 0 auto; margin-top: .1rem; }
+        /* ---- Telegram Order Alert (right-side panel) ---- */
+        .delivery-panel-icon.is-telegram { background: #229ed9; }
+        .tg-howto {
+            padding: 1rem 1.1rem; border-radius: 12px;
+            background: #eff8ff; border: 1px solid #d6eaf8;
+            color: #334155; font-size: .88rem; margin-bottom: 1.25rem;
+        }
+        .tg-howto strong { display: block; color: #17233b; margin-bottom: .45rem; }
+        .tg-howto ol { margin: 0; padding-left: 1.15rem; display: grid; gap: .28rem; }
+        .tg-bot-head { display: flex; align-items: center; gap: .85rem; margin-bottom: 1rem; }
+        .tg-bot-head h3 { margin: 0; font-size: .98rem; }
+        .tg-bot-head p { margin: .15rem 0 0; color: var(--muted); font-size: .82rem; }
+        .tg-connected {
+            display: flex; align-items: flex-start; gap: .6rem;
+            padding: .8rem 1rem; border-radius: 12px; margin-bottom: 1.05rem;
+            background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d;
+        }
+        .tg-connected.is-saved { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+        .tg-connected svg { flex: 0 0 auto; margin-top: .1rem; }
+        .tg-connected strong { display: block; font-size: .88rem; }
+        .tg-connected small { display: block; font-size: .78rem; opacity: .85; margin-top: .12rem; }
+        .tg-enable-row { display: flex !important; align-items: center; gap: .7rem; }
+        .tg-enable-row > label:first-child { margin: 0; }
+        .tg-switch { position: relative; display: inline-block; width: 46px; height: 26px; flex: 0 0 auto; }
+        .tg-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .tg-slider {
+            position: absolute; inset: 0; border-radius: 999px;
+            background: #cbd5e1; cursor: pointer; transition: background .18s ease;
+        }
+        .tg-slider::before {
+            content: ''; position: absolute; width: 20px; height: 20px;
+            left: 3px; top: 3px; border-radius: 50%;
+            background: #ffffff; box-shadow: 0 1px 4px rgba(15,23,42,.25);
+            transition: transform .18s ease;
+        }
+        .tg-switch input:checked + .tg-slider { background: #2563eb; }
+        .tg-switch input:checked + .tg-slider::before { transform: translateX(20px); }
+        .tg-enable-state { font-weight: 650; font-size: .88rem; color: #334155; }
+        .tg-actions { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: 1.25rem; }
+        .btn-tg-test {
+            border: 1.5px solid #3273f6; border-radius: 8px; padding: .82rem 1.35rem;
+            background: #ffffff; color: #2563eb;
+            font-weight: 700; cursor: pointer;
+        }
+        .btn-tg-test:hover { background: #eff6ff; }
+        /* ---- Shop Information (right-side stack) ---- */
+        .shopinfo-stack {
+            display: grid; gap: 1rem; align-items: start;
+            grid-template-columns: minmax(0, 9fr) minmax(240px, 3fr);
+        }
+        .shopinfo-stack[hidden] { display: none !important; }
+        .shopinfo-main, .shopinfo-side { display: grid; gap: 1rem; min-width: 0; }
+        .shopinfo-side { position: static; }
+        .shopinfo-side .qr-box img:first-child { width: 100%; max-width: 220px; height: auto; aspect-ratio: 1; }
+        .shopinfo-side .qr-url-row, .shopinfo-side .btn-qr-download { max-width: 100%; }
+        .shopinfo-side .upload-preview-box { width: 160px; height: 160px; }
+        @media (max-width: 1150px) {
+            .shopinfo-stack { grid-template-columns: 1fr; }
+            .shopinfo-side { position: static; }
+        }
+        .req { color: #e11d48; }
+        .delivery-panel-icon.is-shopinfo { background: #7c3aed; }
+        .delivery-panel-icon.is-qr { background: #111827; }
+        .delivery-panel-icon.is-shopsettings { background: #0ea5e9; }
+        .delivery-panel-icon.is-logo { background: #f59e0b; }
+        .delivery-panel-icon.is-seo { background: #059669; }
+        .qr-wrap { display: flex; justify-content: center; margin-bottom: 1.1rem; }
+        .qr-box {
+            position: relative; padding: 14px; border-radius: 16px;
+            background: #ffffff; border: 1px solid var(--line);
+            box-shadow: 0 14px 34px rgba(15,23,42,.12);
+            line-height: 0;
+        }
+        .qr-box img:first-child { width: 240px; height: 240px; }
+        .qr-logo {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            width: 54px; height: 54px; object-fit: contain;
+            background: #ffffff; border-radius: 10px; padding: 4px;
+            box-shadow: 0 2px 10px rgba(15,23,42,.18);
+        }
+        .qr-url-row { display: flex; gap: .55rem; max-width: 560px; margin: 0 auto; }
+        .qr-url-row input {
+            flex: 1 1 0; min-width: 0; height: 46px;
+            border: 1px solid var(--line); border-radius: 10px;
+            padding: .65rem .85rem; background: #ffffff; color: var(--ink); font-weight: 600;
+        }
+        .qr-icon-btn {
+            flex: 0 0 auto; width: 46px; height: 46px; border: 0; border-radius: 10px;
+            background: linear-gradient(135deg, #6d28d9, #9333ea); color: #ffffff;
+            display: grid; place-items: center; cursor: pointer; text-decoration: none;
+        }
+        .qr-icon-btn:hover { filter: brightness(1.07); }
+        .btn-qr-download {
+            display: flex; align-items: center; justify-content: center; gap: .55rem;
+            max-width: 560px; margin: 1rem auto 0; padding: .9rem 1rem;
+            border-radius: 10px; text-decoration: none;
+            background: linear-gradient(90deg, #4f46e5, #9333ea); color: #ffffff;
+            font-weight: 750; box-shadow: 0 10px 22px rgba(124,58,237,.28);
+        }
+        .btn-qr-download:hover { filter: brightness(1.06); }
+        .qr-note { text-align: center; color: var(--muted); font-size: .84rem; margin: .9rem 0 0; }
+        .setting-toggle-row {
+            display: flex; align-items: center; gap: 1rem;
+            padding: 1rem 1.1rem; margin-bottom: 1rem;
+            border: 1px solid var(--line); border-radius: 12px; background: #f8fafc;
+        }
+        .setting-toggle-row > div { flex: 1 1 auto; min-width: 0; }
+        .setting-toggle-row strong { display: block; font-size: .92rem; }
+        .setting-toggle-row p { margin: .3rem 0 0; color: var(--muted); font-size: .82rem; }
+        .toggle-badge {
+            flex: 0 0 auto; padding: .3rem .75rem; border-radius: 999px;
+            background: #dcfce7; color: #15803d; font-size: .74rem; font-weight: 750;
+        }
+        .toggle-badge.is-purple { background: #f3e8ff; color: #9333ea; }
+        .toggle-badge.is-off { background: #f1f5f9 !important; color: #64748b !important; }
+        .tg-switch.is-green input:checked + .tg-slider { background: #16a34a; }
+        .tg-switch.is-purple input:checked + .tg-slider { background: #9333ea; }
+        .vat-row { position: relative; }
+        .vat-row span {
+            position: absolute; left: .85rem; top: 50%; transform: translateY(-50%);
+            color: var(--muted); font-weight: 650;
+        }
+        .vat-row input { padding-left: 2rem !important; }
+        .upload-preview-box {
+            width: 190px; height: 190px; margin: 0 auto 1.1rem;
+            border: 1.5px dashed #cbd5e1; border-radius: 14px; background: #f8fafc;
+            display: grid; place-items: center; overflow: hidden;
+        }
+        .upload-preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .upload-placeholder {
+            width: 74px; height: 74px; border-radius: 50%;
+            background: #ede9fe; color: #7c3aed;
+            display: grid; place-items: center; font-size: 1.7rem; font-weight: 800;
+        }
+        .upload-placeholder.is-wide { width: auto; height: auto; border-radius: 10px; padding: .7rem 1.1rem; font-size: .88rem; }
+        .upload-placeholder.is-favicon { padding: .38rem .75rem; border-radius: 999px; font-size: .72rem; font-weight: 650; letter-spacing: .01em; }
+        .upload-actions { display: flex; align-items: center; justify-content: center; gap: .7rem; flex-wrap: wrap; }
+        .upload-btn { display: inline-flex !important; align-items: center; gap: .5rem; cursor: pointer; text-decoration: none; }
+        .upload-btn.is-sm { padding: .58rem 1rem; font-size: .85rem; }
+        .file-name { color: var(--muted); font-size: .8rem; }
+        .file-name:empty { display: none; }
+        .shopinfo-side .upload-actions { margin-bottom: 1.6rem; }
+        .shopinfo-side .delivery-divider { margin-bottom: 1.15rem; }
+        .shopinfo-side .delivery-actions { margin-top: .35rem; }
+        .upload-drop-box {
+            border: 1.5px dashed #cbd5e1; border-radius: 14px; background: #f8fafc;
+            padding: 1.2rem; display: grid; justify-items: center; gap: .8rem;
+        }
+        .upload-drop-box img { max-width: 320px; max-height: 150px; object-fit: contain; }
+        .upload-drop-box img.favicon-preview { max-width: 64px; max-height: 64px; }
+        .char-count { color: #94a3b8; font-size: .72rem; }
         @media (max-width: 1100px) {
             .settings-layout { grid-template-columns: 220px minmax(0, 1fr); }
         }
@@ -727,6 +949,39 @@
         .delete-modal-btn:hover { background: #e6e8ee; }
         .delete-modal-btn.is-delete { color: #e5484d; }
         .delete-modal-btn.is-delete:hover { background: #fdecec; }
+        /* ---- Success popup (same style as delete modal) ---- */
+        .success-modal-overlay {
+            position: fixed; inset: 0; z-index: 101;
+            background: rgba(15, 23, 42, .48);
+            display: none; align-items: center; justify-content: center;
+            padding: 1rem;
+        }
+        .success-modal-overlay.is-open { display: flex; }
+        .success-modal {
+            width: min(380px, 100%);
+            background: #ffffff; border-radius: 22px;
+            padding: 1.7rem 1.5rem 1.4rem;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, .28);
+            text-align: center;
+            animation: delete-modal-in .18s ease-out;
+        }
+        .success-modal-icon {
+            width: 58px; height: 58px; border-radius: 50%;
+            background: #dcfce7; color: #16a34a;
+            display: grid; place-items: center;
+            margin: 0 auto 1rem;
+        }
+        .success-modal h3 { margin: 0; font-size: 1.12rem; font-weight: 750; color: #111827; letter-spacing: -.01em; }
+        .success-modal p { margin: .45rem 0 0; color: #8a94a6; font-size: .92rem; }
+        .success-modal-btn {
+            width: 100%; margin-top: 1.35rem;
+            border: 0; border-radius: 999px; padding: .78rem 1rem;
+            background: linear-gradient(90deg, #6d28d9, #8b5cf6); color: #ffffff;
+            font-weight: 700; font-size: .95rem; cursor: pointer;
+            box-shadow: 0 10px 22px rgba(124, 58, 237, .28);
+            transition: filter .15s ease;
+        }
+        .success-modal-btn:hover { filter: brightness(1.06); }
         @media (max-width: 1100px) {
             .dash-grid, .stats { grid-template-columns: 1fr 1fr; }
             .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -799,6 +1054,10 @@
             <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h7V4H4v9Zm9 7h7V4h-7v16ZM4 20h7v-5H4v5Z"/></svg>
                 Dashboard
+            </a>
+            <a class="nav-link {{ request()->routeIs('admin.orders.*') ? 'is-active' : '' }}" href="{{ route('admin.orders.index') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 7h15l-1.5 9h-12L6 7Z"/><path d="M6 7a6 6 0 0 1 12 0"/><path d="M9 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm9 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>
+                Orders
             </a>
         </div>
 
@@ -935,10 +1194,6 @@
                 <p>@yield('subheading', 'Manage products and Vitrine theme')</p>
             </div>
 
-            @if (session('status'))
-                <div class="flash">{{ session('status') }}</div>
-            @endif
-
             @if (session('error'))
                 <div class="flash-error">{{ session('error') }}</div>
             @endif
@@ -949,6 +1204,19 @@
         </main>
     </div>
 </div>
+
+@if (session('status'))
+<div class="success-modal-overlay is-open" id="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-modal-title">
+    <div class="success-modal">
+        <span class="success-modal-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        <h3 id="success-modal-title">Success!</h3>
+        <p>{{ session('status') }}</p>
+        <button class="success-modal-btn" type="button" data-success-close>OK</button>
+    </div>
+</div>
+@endif
 
 <div class="delete-modal-overlay" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
     <div class="delete-modal">
@@ -1080,6 +1348,35 @@
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 closeModal();
+            }
+        });
+    })();
+</script>
+
+<script>
+    (function () {
+        var successModal = document.getElementById('success-modal');
+        if (!successModal) return;
+
+        function closeSuccess() {
+            successModal.classList.remove('is-open');
+        }
+
+        var closeBtn = successModal.querySelector('[data-success-close]');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', closeSuccess);
+            closeBtn.focus();
+        }
+
+        successModal.addEventListener('click', function (event) {
+            if (event.target === successModal) {
+                closeSuccess();
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeSuccess();
             }
         });
     })();

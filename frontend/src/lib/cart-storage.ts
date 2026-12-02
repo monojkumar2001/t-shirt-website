@@ -5,6 +5,7 @@ export type CartLineOption = {
 
 export type CartLine = {
   key: string;
+  productId: number;
   title: string;
   image: string;
   options: CartLineOption[];
@@ -32,8 +33,17 @@ function isCartLine(value: unknown): value is CartLine {
 }
 
 function normalizeCartLine(line: CartLine): CartLine {
+  // Purono cart-e productId nai — tokhon key ("{productId}:{variantId}:...")
+  // theke ber kori, jate age save kora cart diyeo order kora jay.
+  const keyProductId = Number.parseInt(String(line.key).split(":")[0], 10);
   return {
     key: line.key,
+    productId:
+      typeof line.productId === "number" && line.productId > 0
+        ? line.productId
+        : Number.isFinite(keyProductId) && keyProductId > 0
+          ? keyProductId
+          : 0,
     title: line.title,
     image: typeof line.image === "string" ? line.image : "",
     options: Array.isArray(line.options)

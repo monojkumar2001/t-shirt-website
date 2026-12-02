@@ -14,6 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+
+        // Storefront checkout is a guest (session-less) order — the browser
+        // cannot read a CSRF token cross-origin, so this public endpoint is
+        // protected by validation + throttling instead of CSRF.
+        $middleware->validateCsrfTokens(except: [
+            'api/orders',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

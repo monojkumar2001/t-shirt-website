@@ -883,6 +883,7 @@ export function registerVirtualStore(apiBase) {
       } else {
         this.cartLines.set(key, {
           key,
+          productId: p.id,
           title: it.title,
           image: it.image || (p.images && p.images[0] && (p.images[0].thumb || p.images[0].src)) || '',
           options: (p.options || []).map((name, k) => ({ name, value: chosen[k] })).filter((option) => option.value != null && option.value !== ''),

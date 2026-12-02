@@ -27,7 +27,13 @@ type PlacedOrder = {
   itemCount: number;
   total: number;
   priceSample: string;
+  invoiceUrl: string;
+  invoiceDownloadUrl: string;
 };
+
+const apiBase =
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
+  "http://127.0.0.1:8000/api";
 
 const initialForm: CheckoutForm = {
   fullName: "",
@@ -54,6 +60,8 @@ export default function CheckoutClient() {
   const [form, setForm] = useState<CheckoutForm>(initialForm);
   const [errors, setErrors] = useState<Partial<Record<keyof CheckoutForm, string>>>({});
   const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -97,7 +105,7 @@ export default function CheckoutClient() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   };
 
-  const placeOrder = (event: FormEvent<HTMLFormElement>) => {
+  const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: Partial<Record<keyof CheckoutForm, string>> = {};
 
@@ -112,27 +120,88 @@ export default function CheckoutClient() {
       nextErrors.postalCode = "Enter your postal code.";
 
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || lines.length === 0) return;
+    if (Object.keys(nextErrors).length > 0 || lines.length === 0 || submitting) return;
 
-    const order: PlacedOrder = {
-      id: `VV-${Date.now().toString().slice(-8)}`,
-      name: form.fullName.trim(),
-      phone: form.phone.trim(),
-      itemCount,
-      total: subtotal,
-      priceSample,
-    };
+    // Backend-e real order create kori — oi order number-er invoice-i
+    // customer download korte parbe (age local-e fake number banto).
+    setSubmitting(true);
+    setSubmitError("");
 
     try {
-      window.localStorage.setItem("vibesveste-last-order", JSON.stringify(order));
-    } catch {
-      // The confirmation still works if storage is unavailable.
-    }
+      const res = await fetch(`${apiBase}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          customer_name: form.fullName.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim() || null,
+          address: form.address.trim(),
+          city: form.city.trim(),
+          postal_code: form.postalCode.trim(),
+          notes: form.notes.trim() || null,
+          payment_method: "Cash on Delivery",
+          items: lines.map((line) => ({
+            product_id: line.productId,
+            quantity: line.quantity,
+            variant:
+              line.options.map((option) => `${option.name}: ${option.value}`).join(" · ") ||
+              null,
+          })),
+        }),
+      });
 
-    clearCartLines();
-    setLines([]);
-    setPlacedOrder(order);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+      const payload = (await res.json().catch(() => null)) as {
+        data?: {
+          order_number: string;
+          item_count: number;
+          total: number;
+          invoice_url: string;
+          invoice_download_url: string;
+        };
+        message?: string;
+        errors?: Record<string, string[]>;
+      } | null;
+
+      if (!res.ok || !payload?.data) {
+        const firstError = payload?.errors
+          ? Object.values(payload.errors).flat()[0]
+          : undefined;
+        throw new Error(
+          firstError || payload?.message || "We could not place your order. Please try again.",
+        );
+      }
+
+      const order: PlacedOrder = {
+        id: payload.data.order_number,
+        name: form.fullName.trim(),
+        phone: form.phone.trim(),
+        itemCount: payload.data.item_count,
+        total: payload.data.total,
+        priceSample,
+        invoiceUrl: payload.data.invoice_url,
+        invoiceDownloadUrl: payload.data.invoice_download_url,
+      };
+
+      try {
+        window.localStorage.setItem("vibesveste-last-order", JSON.stringify(order));
+      } catch {
+        // The confirmation still works if storage is unavailable.
+      }
+
+      clearCartLines();
+      setLines([]);
+      setPlacedOrder(order);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      // Order hoy ni — cart rekhe dilam, customer abar try korte parbe.
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : "We could not place your order. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!ready) {
@@ -176,12 +245,25 @@ export default function CheckoutClient() {
                 </p>
               </div>
             </div>
-            <Link
-              href="/"
-              className="mt-8 inline-flex h-12 items-center justify-center rounded-full bg-neutral-900 px-8 text-sm font-semibold text-white transition hover:bg-neutral-700"
-            >
-              Return to store
-            </Link>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <a
+                href={placedOrder.invoiceDownloadUrl}
+                download
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-8 text-sm font-semibold text-white transition hover:bg-neutral-700 sm:w-auto"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                Download Invoice
+              </a>
+              <Link
+                href="/"
+                className="inline-flex h-12 w-full items-center justify-center rounded-full border border-neutral-300 bg-white px-8 text-sm font-semibold text-neutral-900 transition hover:bg-neutral-50 sm:w-auto"
+              >
+                Return to store
+              </Link>
+            </div>
+            <p className="mt-4 text-xs text-neutral-400">
+              Your invoice PDF will download directly.
+            </p>
           </section>
         </div>
       </main>
@@ -423,11 +505,19 @@ export default function CheckoutClient() {
                 </div>
               </div>
 
+              {submitError && (
+                <p className="mt-6 rounded-[10px] sm:rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                  {submitError}
+                </p>
+              )}
               <button
                 type="submit"
-                className="mt-6 h-[52px] w-full rounded-full bg-neutral-900 text-sm font-bold text-white transition hover:bg-neutral-700"
+                disabled={submitting}
+                className="mt-6 h-[52px] w-full rounded-full bg-neutral-900 text-sm font-bold text-white transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Place order · {formatMoney(subtotal, priceSample)}
+                {submitting
+                  ? "Placing your order…"
+                  : `Place order · ${formatMoney(subtotal, priceSample)}`}
               </button>
               <p className="mt-3 text-center text-xs leading-5 text-neutral-400">
                 By placing this order, you confirm your delivery details are correct.

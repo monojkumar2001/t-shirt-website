@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class OrderController extends Controller
+{
+    /**
+     * Storefront checkout — creates the real order in the backend (the
+     * same orders table the admin panel manages) and returns the public
+     * invoice links so the customer can download their invoice.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'customer_name' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['required', 'string', 'max:1000'],
+            'city' => ['required', 'string', 'max:120'],
+            'postal_code' => ['required', 'string', 'max:20'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+            'payment_method' => ['nullable', 'string', 'max:50'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => [
+                'required',
+                'integer',
+                Rule::exists('products', 'id')->where(fn ($query) => $query->where('is_active', true)),
+            ],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:999'],
+            'items.*.variant' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $order = DB::transaction(function () use ($data, $request) {
+            $products = Product::query()
+                ->whereIn('id', collect($data['items'])->pluck('product_id'))
+                ->get()
+                ->keyBy('id');
+
+            $subtotal = 0;
+            $lines = [];
+
+            foreach ($data['items'] as $item) {
+                $product = $products->get((int) $item['product_id']);
+                if (! $product) {
+                    continue;
+                }
+
+                // Price always comes from the product in the database,
+                // never from what the browser sent.
+                $qty = (int) $item['quantity'];
+                $unit = round($product->price_cents / 100, 2);
+                $lineTotal = round($unit * $qty, 2);
+                $subtotal += $lineTotal;
+
+                $lines[] = [
+                    'product' => $product,
+                    'quantity' => $qty,
+                    'unit' => $unit,
+                    'line_total' => $lineTotal,
+                    'variant' => $item['variant'] ?? null,
+                ];
+            }
+
+            $address = trim($data['address']).', '.trim($data['city']).' - '.trim($data['postal_code']);
+
+            $order = Order::query()->create([
+                'order_number' => 'TMP-'.uniqid(),
+                'customer_name' => $data['customer_name'],
+                'phone' => $data['phone'],
+                'email' => $data['email'] ?? null,
+                'address' => $address,
+                'ip_address' => $request->ip(),
+                'status' => 'pending',
+                'channel' => 'Website',
+                'payment_method' => $data['payment_method'] ?? 'Cash on Delivery',
+                'payment_status' => 'pending',
+                // The storefront checkout shows "Delivery: Free", so the
+                // website order total stays subtotal-only like the UI.
+                'delivery_charge' => 0,
+                'subtotal' => $subtotal,
+                'discount' => 0,
+                'total' => $subtotal,
+                'internal_note' => $data['notes'] ?? null,
+            ]);
+
+            $order->update([
+                'order_number' => 'VV-'.(100000 + $order->id),
+            ]);
+
+            foreach ($lines as $line) {
+                $order->items()->create([
+                    'product_id' => $line['product']->id,
+                    'product_title' => $line['product']->title,
+                    'variant' => $line['variant'],
+                    'quantity' => $line['quantity'],
+                    'unit_price' => $line['unit'],
+                    'line_total' => $line['line_total'],
+                ]);
+            }
+
+            return $order;
+        });
+
+        $invoiceUrl = route('invoice.public', ['orderNumber' => $order->order_number]);
+
+        return response()->json([
+            'data' => [
+                'order_number' => $order->order_number,
+                'customer_name' => $order->customer_name,
+                'phone' => $order->phone,
+                'item_count' => (int) $order->items()->sum('quantity'),
+                'subtotal' => (float) $order->subtotal,
+                'delivery_charge' => (float) $order->delivery_charge,
+                'total' => (float) $order->total,
+                'invoice_url' => $invoiceUrl,
+                'invoice_download_url' => route('invoice.pdf', ['orderNumber' => $order->order_number]),
+            ],
+        ], 201);
+    }
+}
