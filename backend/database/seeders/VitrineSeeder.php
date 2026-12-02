@@ -59,7 +59,7 @@ class VitrineSeeder extends Seeder
                 'kind' => $item['kind'] ?? null,
                 'description' => null,
                 'price_cents' => $priceCents,
-                'currency' => 'USD',
+                'currency' => 'INR',
                 'cutout_path' => '/cutouts/'.$filename,
                 'cutout_width' => (int) ($item['px'][0] ?? 600),
                 'cutout_height' => (int) ($item['px'][1] ?? 900),

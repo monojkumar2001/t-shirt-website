@@ -55,7 +55,7 @@
                 </div>
                 <div class="field">
                     <label for="currency">Currency</label>
-                    <input id="currency" name="currency" value="{{ old('currency', $product->currency ?: 'USD') }}" maxlength="3" required>
+                    <input id="currency" name="currency" value="{{ old('currency', $product->currency ?: 'INR') }}" maxlength="3" required>
                 </div>
             </div>
 

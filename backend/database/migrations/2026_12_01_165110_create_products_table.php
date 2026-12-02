@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('kind')->nullable(); // line under price
             $table->text('description')->nullable();
             $table->unsignedInteger('price_cents');
-            $table->string('currency', 3)->default('USD');
+            $table->string('currency', 3)->default('INR');
             $table->string('cutout_path'); // relative path / storage path
             $table->unsignedInteger('cutout_width')->default(600);
             $table->unsignedInteger('cutout_height')->default(900);

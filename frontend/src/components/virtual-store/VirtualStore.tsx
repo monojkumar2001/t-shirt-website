@@ -134,7 +134,7 @@ function installCartStub() {
   window.fetch = async (input, init) => {
     const url = String(input);
     if (url.includes("cart/add.js") || url.endsWith("cart.js") || url.includes("/cart.js")) {
-      const body = { item_count: 1, items: [], currency: "USD", total_price: 4800, sections: {} };
+      const body = { item_count: 1, items: [], currency: "INR", total_price: 4800, sections: {} };
       if (url.includes("cart/add.js")) {
         return new Response(JSON.stringify({ items: [{ id: 1 }], sections: {} }), {
           status: 200,

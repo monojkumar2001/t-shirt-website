@@ -35,7 +35,7 @@ class VitrineController extends Controller
                     'options' => $variant->options,
                     'available' => $variant->available,
                     'price' => $variant->price_cents
-                        ? '$'.number_format($variant->price_cents / 100, 2)
+                        ? Product::formatMoney($variant->price_cents)
                         : $price,
                     'was' => '',
                     'min' => 1,

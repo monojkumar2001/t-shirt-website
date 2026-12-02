@@ -41,7 +41,7 @@ class ProductController extends Controller
     {
         return view('admin.products.form', [
             'product' => new Product([
-                'currency' => 'USD',
+                'currency' => 'INR',
                 'cutout_width' => 600,
                 'cutout_height' => 900,
                 'is_active' => true,
