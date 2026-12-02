@@ -5,6 +5,7 @@
    registerVirtualStore(apiBase), items/words can be passed via element
    properties (_initialItems/_initialWords) instead of embedded <script> JSON. */
 import * as THREE from 'three';
+import { loadCartLines as readStoredCartLines, saveCartLines as writeStoredCartLines } from '../../lib/cart-storage';
 
 export function registerVirtualStore(apiBase) {
   if (customElements.get('virtual-store')) return;
@@ -22,6 +23,8 @@ export function registerVirtualStore(apiBase) {
       this.items = this._initialItems || JSON.parse(this.querySelector('[data-items]').textContent);
       const w = (this._initialWords || JSON.parse(this.querySelector('[data-words]').textContent)).split('|');
       this.catWord = { clothing: w[0], caps: w[1], bags: w[2], shoes: w[3] };
+      this.cartLines = new Map(readStoredCartLines().map((line) => [line.key, line]));
+      this.cartOpen = false;
       this.st = { mode: 'store', open: -1, yaw: 0, yawTo: 0, pitch: 0, railX: 0, railTo: 0, focus: -1, drag: null, idle: 0, cam: null };
       const start = () => {
         if (this.built || this.classList.contains('is-flat')) return; this.built = true;
@@ -581,7 +584,7 @@ export function registerVirtualStore(apiBase) {
       this.onKey = (e) => {
         if (!this.contains(document.activeElement) && document.activeElement !== document.body) return;
         const zoomed = this.zk >= 0;
-        if (e.key === 'Escape') { if (this.detailOpen) this.closeDetail(); else if (zoomed) this.zoom(-1); else if (this.st.open >= 0) this.closePanel(); }
+        if (e.key === 'Escape') { if (this.cartOpen) this.closeCartView(); else if (this.detailOpen) this.closeDetail(); else if (zoomed) this.zoom(-1); else if (this.st.open >= 0) this.closePanel(); }
         if (this.st.open >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const d = e.key === 'ArrowRight' ? 1 : -1; if (zoomed) this.zoom(this.zk + d); else this.step(d); }
       };
       addEventListener('keydown', this.onKey);
@@ -605,6 +608,15 @@ export function registerVirtualStore(apiBase) {
         const dq = detail.querySelector('[data-d-qty]');
         detail.querySelectorAll('[data-d-q]').forEach((b) => b.addEventListener('click', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (!v) return; dq.value = this.qtyFor(v, (Number(dq.value) || v.min) + Number(b.dataset.dQ) * (v.step || 1)); }));
       }
+      const view = this.querySelector('[data-p-view]');
+      if (view) view.addEventListener('click', (e) => { e.preventDefault(); this.openCartView(); });
+      const cart = this.querySelector('[data-cart]');
+      if (cart) {
+        cart.querySelectorAll('[data-cart-close]').forEach((b) => b.addEventListener('click', () => this.closeCartView()));
+        const checkoutButton = cart.querySelector('[data-cart-checkout]');
+        if (checkoutButton) checkoutButton.addEventListener('click', () => this.goToCheckout());
+        this.renderCart();
+      }
     }
     /** Full details modal: boro chobi, description, size — kintu eki room-e */
     openDetail(i) {
@@ -612,10 +624,10 @@ export function registerVirtualStore(apiBase) {
       if (!p || !d) return;
       const $ = (q) => d.querySelector(q);
       this.detailOpen = true;
-      $('[data-d-cat]').textContent = this.catWord[it.cat] || '';
+      $('[data-d-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       $('[data-d-name]').textContent = it.title;
-      $('[data-d-kind]').textContent = it.kind || '';
-      $('[data-d-desc]').textContent = p.description || `${it.title} — ${it.kind || 'part of the ' + (this.catWord[it.cat] || '') + ' collection'}. Pick your size below and add it to your cart without leaving the store.`;
+      { const brandEl = $('[data-d-brand]'); const brandName = (p.brand && (p.brand.name || p.brand)) || it.brand || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
+      $('[data-d-desc]').textContent = p.description || `${it.title} — part of the ${(it.category_name || this.catWord[it.cat] || '')} collection. Pick your size below and add it to your cart without leaving the store.`;
       const v = this.variant(i);
       $('[data-d-price]').textContent = v ? v.price : p.price;
       const was = $('[data-d-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
@@ -631,14 +643,40 @@ export function registerVirtualStore(apiBase) {
         thumbs.appendChild(b);
       });
       if (thumbs.firstElementChild) thumbs.firstElementChild.classList.add('is-on');
-      const sizes = $('[data-d-sizes]'); sizes.textContent = '';
-      $('[data-d-size-label]').textContent = p.options && p.options[0] ? 'Select ' + String(p.options[0]).toLowerCase() : 'Select size';
-      ((p.values && p.values[0]) || []).forEach((val) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = val;
-        b.classList.toggle('is-on', this.chosen && this.chosen[0] === val);
-        b.addEventListener('click', () => { this.chosen[0] = val; this.paintVariant(i); sizes.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b)); const nv = this.variant(i); if (nv) $('[data-d-price]').textContent = nv.price; });
-        sizes.appendChild(b);
-      });
+      const optionNames = p.options || [];
+      const sizeK = optionNames.findIndex((n) => /size/i.test(String(n)));
+      const colorK = optionNames.findIndex((n) => /colou?r/i.test(String(n)));
+      const renderDetailOption = (k, container, isColor) => {
+        if (!container) return;
+        container.textContent = '';
+        if (k < 0) return;
+        ((p.values && p.values[k]) || []).forEach((val, n) => {
+          const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.dataset.v = val; b.setAttribute('role', 'radio');
+          if (isColor) {
+            const hex = p.colors && p.colors[n] ? p.colors[n].hex_code : (p.swatches && p.swatches[k] && p.swatches[k][n] ? p.swatches[k][n].color : null);
+            if (hex) { const dot = document.createElement('span'); dot.className = 'vs-dot'; dot.style.background = hex; b.appendChild(dot); }
+          }
+          b.appendChild(document.createTextNode(val));
+          b.classList.toggle('is-on', this.chosen && this.chosen[k] === val);
+          b.addEventListener('click', () => {
+            this.chosen[k] = val;
+            this.paintVariant(i);
+            container.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b));
+            const nv = this.variant(i);
+            if (nv) $('[data-d-price]').textContent = nv.price;
+            const addBtn = $('[data-d-add]');
+            if (addBtn && nv) addBtn.disabled = !nv.available;
+          });
+          container.appendChild(b);
+        });
+      };
+      const sizesWrap = $('[data-d-sizes-wrap]');
+      if (sizesWrap) sizesWrap.hidden = sizeK < 0;
+      $('[data-d-size-label]').textContent = sizeK >= 0 ? 'Select ' + String(optionNames[sizeK]).toLowerCase() : 'Select size';
+      renderDetailOption(sizeK, $('[data-d-sizes]'), false);
+      const colorsWrap = $('[data-d-colors-wrap]');
+      if (colorsWrap) colorsWrap.hidden = colorK < 0;
+      renderDetailOption(colorK, $('[data-d-colors]'), true);
       const dq = $('[data-d-qty]'), pq = this.querySelector('[data-p-qty]');
       if (dq && pq) dq.value = pq.value || 1;
       d.hidden = false;
@@ -711,10 +749,10 @@ export function registerVirtualStore(apiBase) {
     paint(i) {
       const it = this.items[i], p = it.product;
       const $ = (q) => this.querySelector(q);
-      $('[data-p-cat]').textContent = this.catWord[it.cat] || '';
+      $('[data-p-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       { const list = this.lists[it.cat] || [i]; $('[data-p-count]').textContent = `${list.indexOf(i) + 1} / ${list.length}`; $('[data-pager]').hidden = list.length < 2; }
       $('[data-p-name]').textContent = it.title;
-      $('[data-p-colour]').textContent = it.kind || '';
+      { const brandEl = $('[data-p-brand]'); const brandName = p && ((p.brand && (p.brand.name || p.brand)) || it.brand) || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
       const more = $('[data-p-link]'); more.hidden = !(p && p.url); if (p && p.url) more.href = p.url;
       const gal = $('[data-p-gal]'); gal.textContent = '';
       ((p && p.images) || []).forEach((m, k) => {
@@ -726,7 +764,7 @@ export function registerVirtualStore(apiBase) {
         b.addEventListener('click', () => this.zoom(k)); gal.appendChild(b);
       });
       const add = $('[data-p-add]'), opts = $('[data-p-opts]'), view = $('[data-p-view]');
-      add.classList.remove('is-done'); add.textContent = this.dataset.add; view.classList.remove('is-on');
+      add.classList.remove('is-done'); add.textContent = this.dataset.add; view.classList.toggle('is-on', this.cartCount() > 0);
       opts.textContent = '';
       if (!p) { $('[data-p-price]').textContent = ''; add.disabled = true; return; }
       this.chosen = (p.variants.find((v) => v.id === p.selected) || p.variants[0]).options.slice();
@@ -740,7 +778,7 @@ export function registerVirtualStore(apiBase) {
       $('[data-p-qty]').value = '';
       if (!p.single) p.options.forEach((name, k) => {
         const box = document.createElement('div'); box.className = 'vs-opt';
-        const top = document.createElement('p'); top.className = 'vs-opt-top'; top.textContent = (/size/i.test(name) ? 'Select ' + name.toLowerCase() : name);
+        const top = document.createElement('p'); top.className = 'vs-opt-top'; top.textContent = (/size/i.test(name) ? 'Select ' + name.toLowerCase() : /colou?r/i.test(name) ? 'Select color' : name);
         const vals = document.createElement('div'); vals.className = 'vs-vals'; vals.setAttribute('role', 'radiogroup'); vals.setAttribute('aria-label', name);
         // a colour option shows as swatches: Shopify's own swatch (colour or picture), else the value's name if it is a colour CSS knows
         const sw = (p.swatches && p.swatches[k]) || [], named = (v) => { const c = v.toLowerCase().replace(/[^a-z]/g, ''); return window.CSS && CSS.supports('color', c) ? c : null; };
@@ -773,7 +811,7 @@ export function registerVirtualStore(apiBase) {
       $('[data-p-price]').textContent = v ? v.price : p.price;
       const was = $('[data-p-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
       const add = $('[data-p-add]');
-      add.classList.remove('is-done'); $('[data-p-view]').classList.remove('is-on');
+      add.classList.remove('is-done'); $('[data-p-view]').classList.toggle('is-on', this.cartCount() > 0);
       add.disabled = !v || !v.available;
       add.textContent = !v ? this.dataset.unavailable : v.available ? this.dataset.add : this.dataset.soldOut;
       const q = $('[data-p-qty]'), r = v || p.variants[0];
@@ -786,6 +824,117 @@ export function registerVirtualStore(apiBase) {
       let q = Math.max(min, Math.round((n - min) / step) * step + min);
       if (v.max) q = Math.min(q, v.max - ((v.max - min) % step));
       return q;
+    }
+    cartCount() {
+      if (!this.cartLines) this.cartLines = new Map();
+      return [...this.cartLines.values()].reduce((sum, line) => sum + line.quantity, 0);
+    }
+    moneyValue(text) {
+      const value = Number(String(text || '').replace(/[^0-9.]/g, ''));
+      return Number.isFinite(value) ? value : 0;
+    }
+    moneyLabel(amount, sample) {
+      const symbol = (String(sample || '').match(/^[^\d\s]+/) || ['₹'])[0];
+      return symbol + amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    addToCartLine(i, v, quantity) {
+      const it = this.items[i], p = it && it.product;
+      if (!it || !p || !v) return;
+      if (!this.cartLines) this.cartLines = new Map();
+      const chosen = (this.chosen || []).slice();
+      const key = [p.id, v.id, chosen.join('|')].join(':');
+      const existing = this.cartLines.get(key);
+      if (existing) {
+        existing.quantity = this.qtyFor(existing, existing.quantity + quantity);
+      } else {
+        this.cartLines.set(key, {
+          key,
+          title: it.title,
+          image: it.image || (p.images && p.images[0] && (p.images[0].thumb || p.images[0].src)) || '',
+          options: (p.options || []).map((name, k) => ({ name, value: chosen[k] })).filter((option) => option.value != null && option.value !== ''),
+          unitPrice: this.moneyValue(v.price || p.price),
+          priceSample: v.price || p.price || '₹0.00',
+          quantity,
+          min: v.min || 1,
+          step: v.step || 1,
+          max: v.max || 0,
+        });
+      }
+      this.renderCart();
+    }
+    renderCart() {
+      const cart = this.querySelector('[data-cart]');
+      if (!cart) return;
+      if (!this.cartLines) this.cartLines = new Map();
+      const lines = [...this.cartLines.values()];
+      writeStoredCartLines(lines);
+      const count = this.cartCount();
+      const sample = lines.length ? lines[0].priceSample : '₹0.00';
+      const subtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+      const countEl = cart.querySelector('[data-cart-count]');
+      if (countEl) countEl.textContent = count ? `${count} item${count === 1 ? '' : 's'}` : 'Your cart is empty';
+      const empty = cart.querySelector('[data-cart-empty]');
+      if (empty) empty.hidden = lines.length > 0;
+      const foot = cart.querySelector('[data-cart-foot]');
+      if (foot) foot.hidden = lines.length === 0;
+      const total = cart.querySelector('[data-cart-total]');
+      if (total) total.textContent = this.moneyLabel(subtotal, sample);
+      const view = this.querySelector('[data-p-view]');
+      if (view) {
+        view.classList.toggle('is-on', count > 0);
+        view.textContent = count ? `View cart (${count}) →` : 'View cart →';
+      }
+      const wrap = cart.querySelector('[data-cart-items]');
+      if (!wrap) return;
+      wrap.textContent = '';
+      lines.forEach((line) => {
+        const row = document.createElement('article'); row.className = 'vs-cart-item';
+        const img = document.createElement('img'); img.src = line.image; img.alt = line.title; img.width = 64; img.height = 76;
+        const main = document.createElement('div'); main.className = 'vs-cart-item-main';
+        const title = document.createElement('h3'); title.textContent = line.title;
+        main.appendChild(title);
+        if (line.options.length) {
+          const opts = document.createElement('p'); opts.className = 'vs-cart-item-opts';
+          opts.textContent = line.options.map((option) => `${option.name}: ${option.value}`).join(' · ');
+          main.appendChild(opts);
+        }
+        const actions = document.createElement('div'); actions.className = 'vs-cart-actions';
+        const stepper = document.createElement('div'); stepper.className = 'vs-step vs-cart-step';
+        const minus = document.createElement('button'); minus.type = 'button'; minus.textContent = '−'; minus.setAttribute('aria-label', `One less ${line.title}`);
+        const qty = document.createElement('span'); qty.textContent = line.quantity; qty.setAttribute('aria-label', 'Quantity');
+        const plus = document.createElement('button'); plus.type = 'button'; plus.textContent = '+'; plus.setAttribute('aria-label', `One more ${line.title}`);
+        minus.addEventListener('click', () => { line.quantity = this.qtyFor(line, line.quantity - (line.step || 1)); this.renderCart(); });
+        plus.addEventListener('click', () => { line.quantity = this.qtyFor(line, line.quantity + (line.step || 1)); this.renderCart(); });
+        stepper.append(minus, qty, plus);
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'vs-cart-remove'; remove.textContent = 'Remove';
+        remove.addEventListener('click', () => { this.cartLines.delete(line.key); this.renderCart(); });
+        actions.append(stepper, remove);
+        main.appendChild(actions);
+        const price = document.createElement('strong'); price.className = 'vs-cart-item-price';
+        price.textContent = this.moneyLabel(line.unitPrice * line.quantity, line.priceSample);
+        row.append(img, main, price);
+        wrap.appendChild(row);
+      });
+    }
+    openCartView() {
+      const cart = this.querySelector('[data-cart]');
+      if (!cart) return;
+      this.renderCart();
+      cart.hidden = false;
+      this.cartOpen = true;
+      const close = cart.querySelector('.vs-cart-x');
+      if (close) close.focus({ preventScroll: true });
+    }
+    closeCartView() {
+      const cart = this.querySelector('[data-cart]');
+      if (cart) cart.hidden = true;
+      this.cartOpen = false;
+    }
+    goToCheckout() {
+      if (this.cartCount() < 1) return;
+      this.renderCart();
+      this.closeCartView();
+      window.location.href = '/checkout';
     }
     async buy() {
       const i = this.st.open, v = this.variant(i), add = this.querySelector('[data-p-add]');
@@ -811,6 +960,7 @@ export function registerVirtualStore(apiBase) {
         const cart = await fetch(root + 'cart.js', { headers: { Accept: 'application/json' } }).then((r) => r.json());
         settle({ cart: { totalQuantity: cart.item_count, lines: [], cost: {} }, detail: { didError: !res.ok, items: cart.items, sections: res.ok ? body.sections : undefined, source: 'virtual-store', sourceId: this.id, itemCount: quantity } });
         if (!res.ok) { this.toast(body.description || body.message || ''); return; }
+        this.addToCartLine(i, v, quantity);
         const where = (this.dataset.countAt ? this.dataset.countAt + ', ' : '') + '[data-cart-count], .cart-count, .cart-count-bubble span[aria-hidden="true"]';
         try { document.querySelectorAll(where).forEach((el) => { if (!this.contains(el)) { el.textContent = cart.item_count; el.hidden = false; } }); } catch (e) {}
         ['vs:cart-added', 'cart:refresh', 'cart:updated', 'cart:change'].forEach((t) => document.dispatchEvent(new CustomEvent(t, { bubbles: true, detail: { cart } })));

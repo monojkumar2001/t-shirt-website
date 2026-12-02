@@ -258,7 +258,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
                 <span data-p-price />
                 <s data-p-was hidden />
               </p>
-              <p className="vs-colour" data-p-colour />
+              <p className="vs-brand" data-p-brand hidden />
               <a className="vs-more" href="#" data-p-link>
                 Full details <span aria-hidden="true">→</span>
               </a>
@@ -320,6 +320,37 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             <p className="vs-zc" data-zc />
           </div>
 
+          <div className="vs-cart" data-cart hidden>
+            <button type="button" className="vs-cart-backdrop" aria-label="Close cart" data-cart-close />
+            <aside className="vs-cart-drawer" role="dialog" aria-modal="true" aria-label="Your cart">
+              <div className="vs-cart-head">
+                <div>
+                  <h2>Your cart</h2>
+                  <p data-cart-count>Your cart is empty</p>
+                </div>
+                <button type="button" className="vs-cart-x" aria-label="Close cart" data-cart-close>
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" strokeWidth="2.2" />
+                  </svg>
+                </button>
+              </div>
+              <p className="vs-cart-empty" data-cart-empty>
+                Your cart is empty. Add a product from the store to see it here.
+              </p>
+              <div className="vs-cart-items" data-cart-items />
+              <div className="vs-cart-foot" data-cart-foot hidden>
+                <div className="vs-cart-total">
+                  <span>Subtotal</span>
+                  <strong data-cart-total />
+                </div>
+                <p>Shipping and taxes calculated at checkout.</p>
+                <button type="button" className="vs-cart-checkout" data-cart-checkout>
+                  Checkout
+                </button>
+              </div>
+            </aside>
+          </div>
+
           <div className="vs-detail" data-detail hidden>
             <div className="vs-detail-card" role="dialog" aria-modal="true" aria-label="Product details">
               <button type="button" className="vs-zb vs-zx vs-detail-x" aria-label="Close" data-d-x>
@@ -338,7 +369,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
                   <span data-d-price />
                   <s data-d-was hidden />
                 </p>
-                <p className="vs-colour" data-d-kind />
+                <p className="vs-brand" data-d-brand hidden />
                 <p className="vs-detail-desc" data-d-desc />
                 <p className="vs-detail-stock" data-d-stock />
                 <div data-d-sizes-wrap>
@@ -346,6 +377,12 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
                     <span data-d-size-label>Select size</span>
                   </div>
                   <div className="vs-vals vs-detail-vals" data-d-sizes />
+                </div>
+                <div data-d-colors-wrap hidden>
+                  <div className="vs-opt-top">
+                    <span data-d-color-label>Select color</span>
+                  </div>
+                  <div className="vs-vals vs-detail-vals" data-d-colors />
                 </div>
                 <div className="vs-buy">
                   <div className="vs-qty">
