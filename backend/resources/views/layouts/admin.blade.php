@@ -78,16 +78,17 @@
         .brand-mark {
             width: 38px; height: 38px; border-radius: 12px;
             display: grid; place-items: center;
-            background: linear-gradient(135deg, #3273f6, #7c5cff);
-            box-shadow: 0 8px 20px rgba(50,115,246,.30);
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+            box-shadow: 0 8px 20px rgba(139,92,246,.45);
             font-weight: 800; color: #ffffff;
         }
-        .brand strong { display: block; font-size: .95rem; letter-spacing: .02em; }
-        .brand span { color: var(--muted); font-size: .75rem; }
+        .brand { border-bottom-color: rgba(255,255,255,.14); }
+        .brand strong { display: block; font-size: .95rem; letter-spacing: .02em; color: #ffffff; }
+        .brand span { color: #c4b5fd; font-size: .75rem; }
         .nav-group { display: grid; gap: .18rem; }
         .nav-label {
             padding: .85rem .7rem .3rem;
-            color: #94a3b8;
+            color: #a78bfa;
             font-size: .68rem;
             font-weight: 700;
             text-transform: uppercase;
@@ -97,22 +98,24 @@
             display: flex; align-items: center; gap: .7rem;
             padding: .72rem .8rem;
             border-radius: 12px;
-            color: #475569;
+            color: #ddd6fe;
             transition: background .15s ease, color .15s ease;
         }
         .nav-link svg { width: 18px; height: 18px; opacity: .85; flex: 0 0 auto; }
-        .nav-link:hover { background: #f1f5fb; color: #0f2447; }
+        .nav-link:hover { background: rgba(255,255,255,.09); color: #ffffff; }
         .nav-link.is-active {
-            background: linear-gradient(90deg, rgba(50,115,246,.14), rgba(50,115,246,.05));
-            color: #1d4fd7;
+            background: linear-gradient(90deg, rgba(167,139,250,.42), rgba(167,139,250,.18));
+            color: #ffffff;
             font-weight: 650;
-            box-shadow: inset 0 0 0 1px rgba(50,115,246,.22);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.20);
         }
         .sidebar-foot {
             margin-top: auto;
             padding: .85rem;
             border-radius: 14px;
-            background: #f5f8fc;
+            background: rgba(255,255,255,.08);
+            border-color: rgba(255,255,255,.14);
+            color: #ddd6fe;
             border: 1px solid var(--line);
             color: var(--muted);
             font-size: .78rem;
