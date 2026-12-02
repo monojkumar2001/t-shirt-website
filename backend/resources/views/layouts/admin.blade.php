@@ -172,6 +172,55 @@
         }
         .user-chip strong { display: block; font-size: .82rem; }
         .user-chip span { color: var(--muted); font-size: .72rem; }
+        .profile-menu { position: relative; }
+        .profile-trigger {
+            display: flex; align-items: center; gap: .55rem;
+            padding: .22rem .5rem .22rem .22rem;
+            border-radius: 999px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            color: var(--ink);
+            cursor: pointer;
+            text-align: left;
+        }
+        .profile-trigger:hover { border-color: #cbd5e1; background: #fbfdff; }
+        .profile-trigger .avatar { width: 28px; height: 28px; font-size: .72rem; }
+        .profile-trigger .user-meta { line-height: 1.15; }
+        .profile-trigger strong { display: block; font-size: .8rem; }
+        .profile-trigger .user-meta span { color: var(--muted); font-size: .7rem; }
+        .profile-chevron { flex: 0 0 auto; color: var(--muted); transition: transform .2s ease; }
+        .profile-trigger[aria-expanded="true"] .profile-chevron { transform: rotate(180deg); }
+        .profile-dropdown {
+            position: absolute; top: calc(100% + 10px); right: 0; z-index: 60;
+            width: min(270px, calc(100vw - 24px));
+            padding: .45rem;
+            border: 1px solid var(--line); border-radius: 16px;
+            background: #ffffff;
+            box-shadow: 0 22px 50px rgba(23, 35, 59, .16);
+        }
+        .profile-dropdown[hidden] { display: none !important; }
+        .profile-summary {
+            display: flex; align-items: center; gap: .7rem;
+            padding: .65rem .7rem .8rem;
+            margin-bottom: .35rem;
+            border-bottom: 1px solid var(--line);
+        }
+        .profile-summary strong { display: block; font-size: .88rem; }
+        .profile-summary span { display: block; margin-top: .1rem; color: var(--muted); font-size: .74rem; overflow-wrap: anywhere; }
+        .profile-item {
+            display: flex; align-items: center; gap: .65rem;
+            width: 100%; padding: .68rem .7rem;
+            border: 0; border-radius: 10px;
+            background: transparent; color: var(--ink);
+            font: inherit; font-size: .86rem; font-weight: 600;
+            text-align: left; cursor: pointer;
+        }
+        .profile-item svg { flex: 0 0 auto; color: var(--muted); }
+        .profile-item:hover { background: #f3f6fb; }
+        .profile-item form, .profile-dropdown form { margin: 0; }
+        .profile-logout { color: #b91c1c; }
+        .profile-logout svg { color: #dc2626; }
+        .profile-logout:hover { background: #fef2f2; }
         .content { padding: 1.2rem 1.35rem 2rem; }
         .page-head { margin-bottom: 1rem; }
         .page-head h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.02em; }
@@ -630,17 +679,39 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 7H3s3 0 3-7Zm6 11a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Z"/></svg>
                     <span class="dot">{{ $vitrineCount ?? 0 }}</span>
                 </div>
-                <div class="user-chip">
-                    <div class="avatar">{{ $initials ?: 'A' }}</div>
-                    <div class="user-meta">
-                        <strong>{{ auth()->user()->name }}</strong>
-                        <span>{{ auth()->user()->email }}</span>
+                <div class="profile-menu" data-profile-menu>
+                    <button class="profile-trigger" type="button" data-profile-toggle aria-haspopup="true" aria-expanded="false" aria-controls="profile-dropdown">
+                        <span class="avatar">{{ $initials ?: 'A' }}</span>
+                        <span class="user-meta">
+                            <strong>{{ auth()->user()->name }}</strong>
+                            <span>{{ auth()->user()->email }}</span>
+                        </span>
+                        <svg class="profile-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+
+                    <div class="profile-dropdown" id="profile-dropdown" data-profile-dropdown role="menu" hidden>
+                        <div class="profile-summary">
+                            <span class="avatar">{{ $initials ?: 'A' }}</span>
+                            <span>
+                                <strong>{{ auth()->user()->name }}</strong>
+                                <span>{{ auth()->user()->email }}</span>
+                            </span>
+                        </div>
+
+                        <a class="profile-item" href="{{ route('admin.theme.edit') }}" role="menuitem">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+                            Settings
+                        </a>
+
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button class="profile-item profile-logout" type="submit" role="menuitem">
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+                                Log out
+                            </button>
+                        </form>
                     </div>
                 </div>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
-                </form>
             </div>
         </header>
 
@@ -705,9 +776,32 @@
             });
         });
 
+        var profileMenu = document.querySelector('[data-profile-menu]');
+        var profileToggle = document.querySelector('[data-profile-toggle]');
+        var profileDropdown = document.querySelector('[data-profile-dropdown]');
+
+        function setProfileMenu(open) {
+            if (!profileToggle || !profileDropdown) return;
+            profileDropdown.hidden = !open;
+            profileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+
+        if (profileToggle) {
+            profileToggle.addEventListener('click', function () {
+                setProfileMenu(profileDropdown.hidden);
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (profileMenu && !profileMenu.contains(event.target)) {
+                setProfileMenu(false);
+            }
+        });
+
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 setSidebar(false);
+                setProfileMenu(false);
             }
         });
 
