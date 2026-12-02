@@ -319,6 +319,61 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             </button>
             <p className="vs-zc" data-zc />
           </div>
+
+          <div className="vs-detail" data-detail hidden>
+            <div className="vs-detail-card" role="dialog" aria-modal="true" aria-label="Product details">
+              <button type="button" className="vs-zb vs-zx vs-detail-x" aria-label="Close" data-d-x>
+                <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" strokeWidth="2.2" />
+                </svg>
+              </button>
+              <div className="vs-detail-media">
+                <img alt="" data-d-img />
+                <div className="vs-detail-thumbs" data-d-thumbs />
+              </div>
+              <div className="vs-detail-info">
+                <p className="vs-cat" data-d-cat />
+                <h2 className="vs-detail-name" data-d-name />
+                <p className="vs-price vs-detail-price">
+                  <span data-d-price />
+                  <s data-d-was hidden />
+                </p>
+                <p className="vs-colour" data-d-kind />
+                <p className="vs-detail-desc" data-d-desc />
+                <p className="vs-detail-stock" data-d-stock />
+                <div data-d-sizes-wrap>
+                  <div className="vs-opt-top">
+                    <span data-d-size-label>Select size</span>
+                  </div>
+                  <div className="vs-vals vs-detail-vals" data-d-sizes />
+                </div>
+                <div className="vs-buy">
+                  <div className="vs-qty">
+                    <span>Quantity</span>
+                    <div className="vs-step">
+                      <button type="button" data-d-q="-1" aria-label="One less">
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        defaultValue={1}
+                        min={1}
+                        data-d-qty
+                        aria-label="Quantity"
+                      />
+                      <button type="button" data-d-q="1" aria-label="One more">
+                        +
+                      </button>
+                    </div>
+                  </div>
+                  <button type="button" className="vs-add" data-d-add>
+                    {cfg.labels.add}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </virtual-store>
       </section>
     </>

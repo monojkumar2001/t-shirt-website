@@ -134,6 +134,30 @@ virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; paddi
 .vs-zp { left: 16px; top: 50%; margin-top: -22px; }
 .vs-zn { right: 16px; top: 50%; margin-top: -22px; }
 .vs-zc { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+
+/* Full details modal — room-er vitorei thake, page bodlay na */
+.vs-detail { position: absolute; inset: 0; z-index: 25; display: grid; place-items: center; padding: 20px; background: rgba(18, 18, 16, 0.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.vs-detail[hidden] { display: none; }
+.vs-detail-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; width: min(880px, 100%); max-height: calc(100% - 24px); overflow-y: auto; padding: 28px; border-radius: 22px; background: rgba(252, 251, 249, 0.94); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35); }
+.vs-detail-x { position: absolute; top: 14px; right: 14px; z-index: 2; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15); }
+.vs-detail-media img[data-d-img] { width: 100%; aspect-ratio: 4 / 5; object-fit: contain; border-radius: 16px; background: #f4f1ec; display: block; }
+.vs-detail-thumbs { display: flex; gap: 6px; margin-top: 10px; }
+.vs-detail-thumbs:empty { display: none; }
+.vs-detail-info { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+.vs-detail-name { font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; }
+.vs-detail-price { font-size: 17px !important; }
+.vs-detail-desc { margin-top: 14px; font-size: 14px; line-height: 1.6; color: rgba(17, 17, 17, 0.72); }
+.vs-detail-stock { margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--vs-ok); }
+.vs-detail-info [data-d-sizes-wrap] { margin-top: 18px; }
+.vs-detail-vals { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)) !important; }
+.vs-detail-info .vs-buy { margin-top: auto; padding-top: 20px; }
+.vs-detail-info .vs-add { margin-top: 0; }
+@media (max-width: 760px) {
+  .vs-detail { padding: 12px; }
+  .vs-detail-card { grid-template-columns: 1fr; gap: 18px; padding: 20px 18px; }
+  .vs-detail-media img[data-d-img] { aspect-ratio: 16 / 10; }
+  .vs-detail-name { font-size: 21px; }
+}
 .vs-view:hover { color: #111; }
 .vs-top { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 12px 0; }
 .vs-pager { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(17, 17, 17, 0.05); }

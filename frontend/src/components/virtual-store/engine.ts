@@ -581,7 +581,7 @@ export function registerVirtualStore(apiBase) {
       this.onKey = (e) => {
         if (!this.contains(document.activeElement) && document.activeElement !== document.body) return;
         const zoomed = this.zk >= 0;
-        if (e.key === 'Escape') { if (zoomed) this.zoom(-1); else if (this.st.open >= 0) this.closePanel(); }
+        if (e.key === 'Escape') { if (this.detailOpen) this.closeDetail(); else if (zoomed) this.zoom(-1); else if (this.st.open >= 0) this.closePanel(); }
         if (this.st.open >= 0 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { const d = e.key === 'ArrowRight' ? 1 : -1; if (zoomed) this.zoom(this.zk + d); else this.step(d); }
       };
       addEventListener('keydown', this.onKey);
@@ -589,6 +589,65 @@ export function registerVirtualStore(apiBase) {
       const zb = this.querySelector('[data-zoom]');
       zb.addEventListener('click', (e) => { if (e.target === zb || e.target.closest('[data-zx]')) this.zoom(-1); });
       zb.querySelectorAll('[data-zs]').forEach((b) => b.addEventListener('click', () => this.zoom(this.zk + Number(b.dataset.zs))));
+      // Full details: page-e na giye room-er vitore modal khole
+      const link = this.querySelector('[data-p-link]');
+      if (link) link.addEventListener('click', (e) => { e.preventDefault(); if (this.st.open >= 0) this.openDetail(this.st.open); });
+      const detail = this.querySelector('[data-detail]');
+      if (detail) {
+        detail.addEventListener('click', (e) => { if (e.target === detail) this.closeDetail(); });
+        detail.querySelector('[data-d-x]').addEventListener('click', () => this.closeDetail());
+        detail.querySelector('[data-d-add]').addEventListener('click', () => {
+          const dq = detail.querySelector('[data-d-qty]'), pq = this.querySelector('[data-p-qty]');
+          if (dq && pq) pq.value = dq.value;
+          this.closeDetail();
+          this.buy();
+        });
+        const dq = detail.querySelector('[data-d-qty]');
+        detail.querySelectorAll('[data-d-q]').forEach((b) => b.addEventListener('click', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (!v) return; dq.value = this.qtyFor(v, (Number(dq.value) || v.min) + Number(b.dataset.dQ) * (v.step || 1)); }));
+      }
+    }
+    /** Full details modal: boro chobi, description, size — kintu eki room-e */
+    openDetail(i) {
+      const it = this.items[i], p = it && it.product, d = this.querySelector('[data-detail]');
+      if (!p || !d) return;
+      const $ = (q) => d.querySelector(q);
+      this.detailOpen = true;
+      $('[data-d-cat]').textContent = this.catWord[it.cat] || '';
+      $('[data-d-name]').textContent = it.title;
+      $('[data-d-kind]').textContent = it.kind || '';
+      $('[data-d-desc]').textContent = p.description || `${it.title} — ${it.kind || 'part of the ' + (this.catWord[it.cat] || '') + ' collection'}. Pick your size below and add it to your cart without leaving the store.`;
+      const v = this.variant(i);
+      $('[data-d-price]').textContent = v ? v.price : p.price;
+      const was = $('[data-d-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
+      $('[data-d-stock]').textContent = p.variants.some((x) => x.available) ? 'In stock' : 'Sold out';
+      const img = $('[data-d-img]'), main = (p.images && p.images[0] && (p.images[0].src || p.images[0].thumb)) || it.image;
+      img.src = main; img.alt = it.title;
+      img.onerror = () => { if (it.image && img.getAttribute('src') !== it.image) img.src = it.image; };
+      const thumbs = $('[data-d-thumbs]'); thumbs.textContent = '';
+      (p.images || []).forEach((m) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'vs-th'; b.setAttribute('aria-label', m.alt || it.title);
+        const t = document.createElement('img'); t.src = m.thumb || m.src; t.alt = ''; t.width = 48; t.height = 56; b.appendChild(t);
+        b.addEventListener('click', () => { img.src = m.src || m.thumb; thumbs.querySelectorAll('.vs-th').forEach((x) => x.classList.toggle('is-on', x === b)); });
+        thumbs.appendChild(b);
+      });
+      if (thumbs.firstElementChild) thumbs.firstElementChild.classList.add('is-on');
+      const sizes = $('[data-d-sizes]'); sizes.textContent = '';
+      $('[data-d-size-label]').textContent = p.options && p.options[0] ? 'Select ' + String(p.options[0]).toLowerCase() : 'Select size';
+      ((p.values && p.values[0]) || []).forEach((val) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = val;
+        b.classList.toggle('is-on', this.chosen && this.chosen[0] === val);
+        b.addEventListener('click', () => { this.chosen[0] = val; this.paintVariant(i); sizes.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b)); const nv = this.variant(i); if (nv) $('[data-d-price]').textContent = nv.price; });
+        sizes.appendChild(b);
+      });
+      const dq = $('[data-d-qty]'), pq = this.querySelector('[data-p-qty]');
+      if (dq && pq) dq.value = pq.value || 1;
+      d.hidden = false;
+      const x = $('[data-d-x]'); if (x) x.focus({ preventScroll: true });
+    }
+    closeDetail() {
+      const d = this.querySelector('[data-detail]');
+      this.detailOpen = false;
+      if (d) d.hidden = true;
     }
     go(mode) {
       const st = this.st;
@@ -614,7 +673,7 @@ export function registerVirtualStore(apiBase) {
       const st = this.st;
       if (st.open < 0) return;
       if (this.items[st.open].cat === 'clothing') st.railTo = this.pieces[st.open].base.x;
-      this.restorePic(); this.zoom(-1);
+      this.restorePic(); this.zoom(-1); this.closeDetail();
       st.open = -1;
       this.classList.remove('is-product');
       this.querySelector('[data-panel]').setAttribute('inert', '');

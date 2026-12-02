@@ -29,7 +29,7 @@ class VitrineController extends Controller
                 : '/'.ltrim((string) $product->cutout_path, '/');
             $firstVariant = $product->variants->first();
 
-            $variants = $product->variants->map(function ($variant) use ($product, $price) {
+            $variants = $product->variants->map(function ($variant) use ($price) {
                 return [
                     'id' => $variant->id,
                     'options' => $variant->options,
@@ -77,6 +77,7 @@ class VitrineController extends Controller
                         'thumb' => $imageUrl,
                         'alt' => $product->title,
                     ]],
+                    'description' => $product->description,
                     'single' => false,
                     'plans' => [],
                     'needsPlan' => false,
