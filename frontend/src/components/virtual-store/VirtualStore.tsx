@@ -213,6 +213,16 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             <b>{cfg.brand}</b>
             <span>{cfg.mastSubtitle}</span>
           </div>
+          <button type="button" className="vs-cart-button" data-cart-button aria-label="Open cart" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 4h2l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h7.9a1.6 1.6 0 0 0 1.6-1.3L20.5 8H6" />
+              <circle cx="10" cy="20" r="1" fill="currentColor" stroke="none" />
+              <circle cx="17" cy="20" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            <span className="vs-cart-badge" data-cart-badge hidden>
+              0
+            </span>
+          </button>
           <p className="vs-caption" aria-hidden="true" data-caption />
           <p className="vs-hint" aria-hidden="true">
             {cfg.hint}
@@ -371,18 +381,9 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
                 </p>
                 <p className="vs-brand" data-d-brand hidden />
                 <div className="vs-detail-desc-wrap">
-                  <div className="vs-detail-desc-box is-collapsed" data-d-desc-box>
+                  <div className="vs-detail-desc-box" data-d-desc-box>
                     <div className="vs-detail-desc" data-d-desc />
                   </div>
-                  <button
-                    type="button"
-                    className="vs-desc-toggle"
-                    data-d-desc-toggle
-                    aria-expanded="false"
-                    hidden
-                  >
-                    See more
-                  </button>
                 </div>
                 <p className="vs-detail-stock" data-d-stock />
                 <div data-d-sizes-wrap>

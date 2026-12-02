@@ -54,7 +54,7 @@ npm run dev
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — homepage serves the design-locked Vitrine via `/vitrine-static`.
+Open [http://localhost:3000](http://localhost:3000) — homepage serves the React virtual store.
 
 ## Next steps
 

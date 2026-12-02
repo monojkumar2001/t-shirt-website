@@ -1,7 +1,6 @@
 // @ts-nocheck
-/* Three.js virtual-store engine — extracted verbatim from
-   public/vitrine-static/index.html (<script type="module">, lines 5355-6276).
-   Only changes: `three` from npm instead of CDN, wrapped in
+/* Three.js virtual-store engine — originally extracted from the former
+   static Vitrine HTML. Only changes: `three` from npm instead of CDN, wrapped in
    registerVirtualStore(apiBase), items/words can be passed via element
    properties (_initialItems/_initialWords) instead of embedded <script> JSON. */
 import * as THREE from 'three';
@@ -607,11 +606,11 @@ export function registerVirtualStore(apiBase) {
         });
         const dq = detail.querySelector('[data-d-qty]');
         detail.querySelectorAll('[data-d-q]').forEach((b) => b.addEventListener('click', () => { const v = this.st.open >= 0 && this.variant(this.st.open); if (!v) return; dq.value = this.qtyFor(v, (Number(dq.value) || v.min) + Number(b.dataset.dQ) * (v.step || 1)); }));
-        const descToggle = detail.querySelector('[data-d-desc-toggle]');
-        if (descToggle) descToggle.addEventListener('click', () => this.toggleDescription());
       }
       const view = this.querySelector('[data-p-view]');
       if (view) view.addEventListener('click', (e) => { e.preventDefault(); this.openCartView(); });
+      const cartButton = this.querySelector('[data-cart-button]');
+      if (cartButton) cartButton.addEventListener('click', () => this.openCartView());
       const cart = this.querySelector('[data-cart]');
       if (cart) {
         cart.querySelectorAll('[data-cart-close]').forEach((b) => b.addEventListener('click', () => this.closeCartView()));
@@ -682,7 +681,7 @@ export function registerVirtualStore(apiBase) {
       const dq = $('[data-d-qty]'), pq = this.querySelector('[data-p-qty]');
       if (dq && pq) dq.value = pq.value || 1;
       d.hidden = false;
-      this.prepareDescriptionToggle();
+      const descBox = $('[data-d-desc-box]'); if (descBox) descBox.scrollTop = 0;
       const x = $('[data-d-x]'); if (x) x.focus({ preventScroll: true });
     }
     setDescription(descEl, rawHtml, fallbackText) {
@@ -716,27 +715,6 @@ export function registerVirtualStore(apiBase) {
       };
       clean(parsed.body);
       descEl.replaceChildren(...parsed.body.childNodes);
-    }
-    prepareDescriptionToggle() {
-      const box = this.querySelector('[data-d-desc-box]'), desc = this.querySelector('[data-d-desc]'), toggle = this.querySelector('[data-d-desc-toggle]');
-      if (!box || !desc || !toggle) return;
-      box.classList.add('is-collapsed');
-      toggle.hidden = true;
-      toggle.textContent = 'See more';
-      toggle.setAttribute('aria-expanded', 'false');
-      requestAnimationFrame(() => {
-        const needsToggle = desc.scrollHeight > box.clientHeight + 4;
-        toggle.hidden = !needsToggle;
-        if (!needsToggle) box.classList.remove('is-collapsed');
-      });
-    }
-    toggleDescription() {
-      const box = this.querySelector('[data-d-desc-box]'), toggle = this.querySelector('[data-d-desc-toggle]');
-      if (!box || !toggle) return;
-      const shouldExpand = box.classList.contains('is-collapsed');
-      box.classList.toggle('is-collapsed', !shouldExpand);
-      toggle.textContent = shouldExpand ? 'See less' : 'See more';
-      toggle.setAttribute('aria-expanded', String(shouldExpand));
     }
     closeDetail() {
       const d = this.querySelector('[data-detail]');
@@ -940,6 +918,13 @@ export function registerVirtualStore(apiBase) {
         view.classList.toggle('is-on', count > 0);
         view.textContent = count ? `View cart (${count}) →` : 'View cart →';
       }
+      const cartBadge = this.querySelector('[data-cart-badge]');
+      if (cartBadge) { cartBadge.textContent = count; cartBadge.hidden = count === 0; }
+      const cartButton = this.querySelector('[data-cart-button]');
+      if (cartButton) {
+        cartButton.hidden = count === 0;
+        cartButton.setAttribute('aria-label', count ? `Open cart, ${count} item${count === 1 ? '' : 's'}` : 'Open cart');
+      }
       const wrap = cart.querySelector('[data-cart-items]');
       if (!wrap) return;
       wrap.textContent = '';
@@ -1038,6 +1023,8 @@ export function registerVirtualStore(apiBase) {
       if (toggle) toggle.click();
     }
     cartIcon() {
+      const ownCartButton = this.querySelector('[data-cart-button]');
+      if (ownCartButton && ownCartButton.getBoundingClientRect().width > 0) return ownCartButton;
       const sel = this.dataset.cartIcon ? [this.dataset.cartIcon] : [];
       sel.push('cart-icon', '#cart-icon-bubble', '[aria-controls="cart-drawer"]', 'header a[href="/cart"]','a[href="/cart"]', '.cart-count-bubble');
       for (const q of sel) { let list = []; try { list = [...document.querySelectorAll(q)]; } catch (e) {}
