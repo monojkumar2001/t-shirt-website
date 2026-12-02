@@ -5,7 +5,11 @@
 @section('subheading', 'Set your delivery policy as per your business')
 
 @section('content')
-    <form id="delivery-form">
+    <form id="delivery-form" method="POST" action="{{ route('admin.settings.shop-setting.update') }}">
+        @csrf
+        @method('PUT')
+        <input type="hidden" name="mode" id="delivery-mode" value="{{ old('mode', $setting->mode) }}">
+
       <div class="settings-layout">
         {{-- Second sidebar: Shop Settings --}}
         <aside class="settings-sidebar" aria-label="Shop Settings">
@@ -29,21 +33,6 @@
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>
                     Delivery Charges
                 </a>
-
-                <div class="settings-subnav" aria-label="Delivery modes">
-                    <button class="settings-sub-link is-active" type="button" data-delivery-tab data-mode="regular">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>
-                        Regular Delivery
-                    </button>
-                    <button class="settings-sub-link" type="button" data-delivery-tab data-mode="specific">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                        Specific Delivery
-                    </button>
-                    <button class="settings-sub-link" type="button" data-delivery-tab data-mode="free">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7s-1.5-4-4-4-2.5 4 1 4h3ZM12 7s1.5-4 4-4 2.5 4-1 4h-3Z"/></svg>
-                        Free Delivery
-                    </button>
-                </div>
 
                 <span class="settings-nav-label">Payments &amp; Orders</span>
                 <a class="settings-nav-link" href="#" data-settings-placeholder>
@@ -71,21 +60,25 @@
         </aside>
 
         <div class="settings-main">
+        @if ($errors->any())
+            <div class="flash-error">{{ $errors->first() }}</div>
+        @endif
+
         {{-- Mode selector --}}
         <div class="delivery-tabs" role="tablist" aria-label="Delivery mode">
-            <button class="delivery-tab is-active" type="button" role="tab" aria-selected="true" data-delivery-tab data-mode="regular">
+            <button class="delivery-tab {{ $setting->mode === 'regular' ? 'is-active' : '' }}" type="button" role="tab" aria-selected="{{ $setting->mode === 'regular' ? 'true' : 'false' }}" data-delivery-tab data-mode="regular">
                 <span class="delivery-tab-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>
                 </span>
                 Regular Delivery
             </button>
-            <button class="delivery-tab" type="button" role="tab" aria-selected="false" data-delivery-tab data-mode="specific">
+            <button class="delivery-tab {{ $setting->mode === 'specific' ? 'is-active' : '' }}" type="button" role="tab" aria-selected="{{ $setting->mode === 'specific' ? 'true' : 'false' }}" data-delivery-tab data-mode="specific">
                 <span class="delivery-tab-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
                 </span>
                 Specific Delivery
             </button>
-            <button class="delivery-tab" type="button" role="tab" aria-selected="false" data-delivery-tab data-mode="free">
+            <button class="delivery-tab {{ $setting->mode === 'free' ? 'is-active' : '' }}" type="button" role="tab" aria-selected="{{ $setting->mode === 'free' ? 'true' : 'false' }}" data-delivery-tab data-mode="free">
                 <span class="delivery-tab-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7s-1.5-4-4-4-2.5 4 1 4h3ZM12 7s1.5-4 4-4 2.5 4-1 4h-3Z"/></svg>
                 </span>
@@ -94,7 +87,7 @@
         </div>
 
         {{-- Regular Delivery --}}
-        <section class="card delivery-panel" data-delivery-panel="regular">
+        <section class="card delivery-panel" data-delivery-panel="regular" @if ($setting->mode !== 'regular') hidden @endif>
             <div class="delivery-panel-head">
                 <span class="delivery-panel-icon is-regular">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg>
@@ -107,23 +100,23 @@
             <div class="delivery-panel-body">
                 <div class="grid-2">
                     <div class="field">
-                        <label for="inside_dhaka">Inside Dhaka (৳)</label>
-                        <input id="inside_dhaka" name="inside_dhaka" type="number" min="0" step="0.01" value="{{ $defaults['inside_dhaka'] }}">
+                        <label for="inside_dhaka">Inside Kolkata (₹)</label>
+                        <input id="inside_dhaka" name="inside_dhaka" type="number" min="0" step="0.01" value="{{ old('inside_dhaka', $setting->inside_charge) }}">
                     </div>
                     <div class="field">
-                        <label for="outside_dhaka">Outside Dhaka (৳)</label>
-                        <input id="outside_dhaka" name="outside_dhaka" type="number" min="0" step="0.01" value="{{ $defaults['outside_dhaka'] }}">
+                        <label for="outside_dhaka">Outside Dhaka (₹)</label>
+                        <input id="outside_dhaka" name="outside_dhaka" type="number" min="0" step="0.01" value="{{ old('outside_dhaka', $setting->outside_charge) }}">
                     </div>
                 </div>
 
                 <div class="field">
-                    <label for="free_above">Free delivery above (৳) <span class="help">(optional)</span></label>
-                    <input id="free_above" name="free_above" type="number" min="0" step="0.01" value="{{ $defaults['free_above'] }}" placeholder="{{ $defaults['free_above_placeholder'] }}">
+                    <label for="free_above">Free delivery above (₹) <span class="help">(optional)</span></label>
+                    <input id="free_above" name="free_above" type="number" min="0" step="0.01" value="{{ old('free_above', $setting->free_above) }}" placeholder="999">
                 </div>
 
                 <div class="field">
                     <label for="note_regular">Delivery Process Note</label>
-                    <textarea id="note_regular" name="note_regular" placeholder="{{ $defaults['note_placeholder'] }}">{{ $defaults['note'] }}</textarea>
+                    <textarea id="note_regular" name="note_regular" placeholder="{{ $notePlaceholder }}">{{ old('note_regular', $setting->note) }}</textarea>
                 </div>
 
                 <div class="delivery-actions">
@@ -133,7 +126,7 @@
         </section>
 
         {{-- Specific Delivery --}}
-        <section class="card delivery-panel" data-delivery-panel="specific" hidden>
+        <section class="card delivery-panel" data-delivery-panel="specific" @if ($setting->mode !== 'specific') hidden @endif>
             <div class="delivery-panel-head">
                 <span class="delivery-panel-icon is-specific">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
@@ -145,25 +138,69 @@
             </div>
             <div class="delivery-panel-body">
                 <div class="field">
-                    <label for="default_charge">Default Charge (৳)</label>
-                    <input id="default_charge" name="default_charge" type="number" min="0" step="0.01" value="{{ $defaults['default_charge'] }}">
+                    <label for="default_charge">Default Charge (₹)</label>
+                    <input id="default_charge" name="default_charge" type="number" min="0" step="0.01" value="{{ old('default_charge', $setting->default_charge) }}">
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label for="delivery_country">Country</label>
+                        <select id="delivery_country" name="country_id">
+                            <option value="">Select country</option>
+                            @foreach ($countries as $country)
+                                <option value="{{ $country->id }}" @selected((string) old('country_id', $selectedCountryId) === (string) $country->id)>
+                                    {{ $country->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="delivery_state">State</label>
+                        <select id="delivery_state" name="state_id">
+                            <option value="">Select state</option>
+                            @foreach ($states as $state)
+                                <option value="{{ $state->id }}" data-country-id="{{ $state->country_id }}" @selected((string) old('state_id', $selectedStateId) === (string) $state->id)>
+                                    {{ $state->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
                 <div class="field">
                     <label>District-wise Charges</label>
                     <div id="district-rows">
-                        <div class="district-row">
-                            <select name="districts[]" aria-label="District">
-                                <option value="">Select district</option>
-                                @foreach ($districts as $district)
-                                    <option value="{{ $district }}">{{ $district }}</option>
-                                @endforeach
-                            </select>
-                            <input name="district_charges[]" type="number" min="0" step="0.01" placeholder="Charge" aria-label="District charge">
-                            <button class="district-remove" type="button" aria-label="Remove district">
-                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                            </button>
-                        </div>
+                        @forelse ($districtCharges as $districtCharge)
+                            <div class="district-row">
+                                <select name="districts[]" aria-label="District">
+                                    <option value="">Select district</option>
+                                    @foreach ($districts as $district)
+                                        <option value="{{ $district->id }}" data-state-id="{{ $district->state_id }}" data-country-id="{{ $district->state?->country_id }}" @selected($districtCharge->district_id === $district->id)>
+                                            {{ $district->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <input name="district_charges[]" type="number" min="0" step="0.01" placeholder="Charge" aria-label="District charge" value="{{ $districtCharge->charge }}">
+                                <button class="district-remove" type="button" aria-label="Remove district">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        @empty
+                            <div class="district-row">
+                                <select name="districts[]" aria-label="District">
+                                    <option value="">Select district</option>
+                                    @foreach ($districts as $district)
+                                        <option value="{{ $district->id }}" data-state-id="{{ $district->state_id }}" data-country-id="{{ $district->state?->country_id }}">
+                                            {{ $district->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <input name="district_charges[]" type="number" min="0" step="0.01" placeholder="Charge" aria-label="District charge">
+                                <button class="district-remove" type="button" aria-label="Remove district">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        @endforelse
                     </div>
                     <div>
                         <button class="add-district" type="button" id="add-district">+&nbsp; Add district</button>
@@ -172,7 +209,7 @@
 
                 <div class="field">
                     <label for="note_specific">Delivery Process Note</label>
-                    <textarea id="note_specific" name="note_specific" placeholder="{{ $defaults['note_placeholder'] }}">{{ $defaults['note'] }}</textarea>
+                    <textarea id="note_specific" name="note_specific" placeholder="{{ $notePlaceholder }}">{{ old('note_specific', $setting->note) }}</textarea>
                 </div>
 
                 <div class="delivery-actions">
@@ -182,7 +219,7 @@
         </section>
 
         {{-- Free Delivery --}}
-        <section class="card delivery-panel" data-delivery-panel="free" hidden>
+        <section class="card delivery-panel" data-delivery-panel="free" @if ($setting->mode !== 'free') hidden @endif>
             <div class="delivery-panel-head">
                 <span class="delivery-panel-icon is-free">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7s-1.5-4-4-4-2.5 4 1 4h3ZM12 7s1.5-4 4-4 2.5 4-1 4h-3Z"/></svg>
@@ -205,7 +242,7 @@
 
                 <div class="field">
                     <label for="note_free">Delivery Process Note</label>
-                    <textarea id="note_free" name="note_free" placeholder="{{ $defaults['note_placeholder'] }}">{{ $defaults['note'] }}</textarea>
+                    <textarea id="note_free" name="note_free" placeholder="{{ $notePlaceholder }}">{{ old('note_free', $setting->note) }}</textarea>
                 </div>
 
                 <div class="delivery-actions">
@@ -215,7 +252,7 @@
         </section>
 
         <div class="delivery-preview-note" id="delivery-preview-note" hidden>
-            Design preview only — delivery settings saving is not connected yet.
+            This settings section is not available yet.
         </div>
         </div>
       </div>
@@ -225,8 +262,10 @@
         (function () {
             var tabs = document.querySelectorAll('[data-delivery-tab]');
             var panels = document.querySelectorAll('[data-delivery-panel]');
+            var modeInput = document.getElementById('delivery-mode');
 
             function setMode(mode) {
+                if (modeInput) modeInput.value = mode;
                 tabs.forEach(function (tab) {
                     var active = tab.dataset.mode === mode;
                     tab.classList.toggle('is-active', active);
@@ -243,8 +282,63 @@
                 });
             });
 
+            if (modeInput && modeInput.value) {
+                setMode(modeInput.value);
+            }
+
+            var countrySelect = document.getElementById('delivery_country');
+            var stateSelect = document.getElementById('delivery_state');
             var rows = document.getElementById('district-rows');
             var addButton = document.getElementById('add-district');
+
+            function filterStates() {
+                if (!countrySelect || !stateSelect) return;
+                var countryId = countrySelect.value;
+                var selectedHidden = false;
+
+                stateSelect.querySelectorAll('option[data-country-id]').forEach(function (option) {
+                    var matches = !countryId || option.getAttribute('data-country-id') === countryId;
+                    option.hidden = !matches;
+                    option.disabled = !matches;
+                    if (!matches && option.selected) selectedHidden = true;
+                });
+
+                if (selectedHidden) stateSelect.value = '';
+            }
+
+            function filterDistricts() {
+                if (!rows) return;
+                var countryId = countrySelect ? countrySelect.value : '';
+                var stateId = stateSelect ? stateSelect.value : '';
+
+                rows.querySelectorAll('select[name="districts[]"]').forEach(function (select) {
+                    var selectedHidden = false;
+
+                    select.querySelectorAll('option[data-state-id]').forEach(function (option) {
+                        var matches = (!stateId || option.getAttribute('data-state-id') === stateId)
+                            && (!countryId || option.getAttribute('data-country-id') === countryId);
+                        option.hidden = !matches;
+                        option.disabled = !matches;
+                        if (!matches && option.selected) selectedHidden = true;
+                    });
+
+                    if (selectedHidden) select.value = '';
+                });
+            }
+
+            if (countrySelect) {
+                countrySelect.addEventListener('change', function () {
+                    filterStates();
+                    filterDistricts();
+                });
+            }
+
+            if (stateSelect) {
+                stateSelect.addEventListener('change', filterDistricts);
+            }
+
+            filterStates();
+            filterDistricts();
 
             if (rows && addButton) {
                 addButton.addEventListener('click', function () {
@@ -255,6 +349,7 @@
                         field.value = '';
                     });
                     rows.appendChild(clone);
+                    filterDistricts();
                 });
 
                 rows.addEventListener('click', function (event) {
@@ -265,7 +360,6 @@
                 });
             }
 
-            var form = document.getElementById('delivery-form');
             var note = document.getElementById('delivery-preview-note');
 
             document.querySelectorAll('[data-settings-placeholder]').forEach(function (link) {
@@ -277,16 +371,6 @@
                     }
                 });
             });
-
-            if (form) {
-                form.addEventListener('submit', function (event) {
-                    event.preventDefault();
-                    if (note) {
-                        note.hidden = false;
-                        note.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }
-                });
-            }
         })();
     </script>
 @endsection
