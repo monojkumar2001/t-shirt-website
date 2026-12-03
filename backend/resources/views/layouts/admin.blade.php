@@ -238,7 +238,8 @@
         .profile-logout svg { color: #dc2626; }
         .profile-logout:hover { background: #fef2f2; }
         .content { padding: 1.2rem 1.35rem 2rem; }
-        .page-head { margin-bottom: 1rem; }
+        .page-head { margin-bottom: 1rem; display: flex; align-items: flex-start; gap: 1rem; }
+        .page-head-text { flex: 1 1 auto; min-width: 0; }
         .page-head h1 { margin: 0; font-size: 1.35rem; letter-spacing: -.02em; }
         .page-head p { margin: .28rem 0 0; color: var(--muted); }
         .card {
@@ -500,12 +501,17 @@
         }
         .settings-sidebar-icon {
             flex: 0 0 auto; width: 40px; height: 40px; border-radius: 11px;
-            display: grid; place-items: center; color: #ffffff;
+            display: grid; place-items: center;
             background: linear-gradient(135deg, #7c3aed, #9333ea);
             box-shadow: 0 8px 18px rgba(147, 51, 234, .28);
         }
+        /* The generic ".settings-sidebar-head span" rule below used to win
+           over the icon's own color, painting the glyph slate-gray on the
+           purple tile (nearly invisible). Keep the glyph white. */
+        .settings-sidebar-head .settings-sidebar-icon { color: #ffffff; }
+        .settings-sidebar-icon svg { display: block; }
         .settings-sidebar-head strong { display: block; font-size: .92rem; letter-spacing: -.01em; }
-        .settings-sidebar-head span { display: block; color: var(--muted); font-size: .75rem; margin-top: .1rem; }
+        .settings-sidebar-head > div span { display: block; color: var(--muted); font-size: .75rem; margin-top: .1rem; }
         .settings-nav { display: grid; gap: .22rem; }
         .settings-nav-label {
             padding: .75rem .65rem .3rem; color: #94a3b8;
@@ -550,6 +556,35 @@
             color: var(--muted); font-size: .78rem;
         }
         .settings-sidebar-note strong { display: block; color: var(--ink); font-size: .82rem; margin-bottom: .25rem; }
+        /* Mobile (≤900px): the inner settings sidebar leaves the page flow
+           and becomes a left slide-in drawer (same pattern as the main
+           admin sidebar), opened by this button at the right of the page
+           heading. Hidden on desktop, where the sidebar sits in the grid. */
+        .settings-menu-btn {
+            display: none;
+            align-items: center; gap: .45rem; flex: 0 0 auto;
+            height: 40px; padding: 0 .85rem; margin-top: .1rem;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+            color: var(--ink); font: inherit; font-size: .85rem; font-weight: 700;
+            cursor: pointer; box-shadow: var(--shadow);
+        }
+        .settings-menu-btn svg { color: #7c3aed; }
+        .settings-menu-btn:hover { background: #faf5ff; border-color: rgba(168, 85, 247, .4); }
+        .settings-backdrop {
+            display: none;
+            position: fixed; inset: 0; z-index: 65;
+            background: rgba(15, 23, 42, .38);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .settings-sidebar-close {
+            display: none;
+            width: 36px; height: 36px; border-radius: 10px;
+            place-items: center; flex: 0 0 auto; margin-left: auto;
+            background: var(--panel); border: 1px solid var(--line); color: #334155;
+            cursor: pointer;
+        }
+        .settings-sidebar-close:hover { background: #f1f5fb; color: #1d4fd7; }
         /* ---- Shop Sitemap URL (inner menu, below Delivery Charges) ---- */
         .settings-sitemap {
             display: grid; gap: .42rem; min-width: 0; max-width: 100%;
@@ -776,15 +811,49 @@
             .settings-layout { grid-template-columns: 220px minmax(0, 1fr); }
         }
         @media (max-width: 900px) {
-            .settings-layout { grid-template-columns: 1fr; }
-            .settings-sidebar { position: static; }
+            .settings-layout { grid-template-columns: minmax(0, 1fr); }
+            /* Mobile: no inner sidebar in the page flow. It slides in from
+               the left as a drawer — same behaviour as the main sidebar —
+               when the "Menu" button beside the page heading is tapped. */
+            .settings-menu-btn { display: inline-flex; }
+            .settings-sidebar {
+                position: fixed; top: 0; left: 0; z-index: 70;
+                width: min(300px, 84vw); height: 100dvh;
+                padding: 1rem; overflow-y: auto;
+                border: 0; border-right: 1px solid var(--line); border-radius: 0;
+                transform: translateX(-105%);
+                transition: transform .28s ease;
+                box-shadow: 24px 0 60px rgba(15, 23, 42, .18);
+            }
+            body.settings-menu-open .settings-sidebar { transform: translateX(0); }
+            body.settings-menu-open { overflow: hidden; }
+            body.settings-menu-open .settings-backdrop { display: block; }
+            .settings-sidebar-close { display: grid; }
         }
         @media (max-width: 760px) {
             .delivery-tabs { grid-template-columns: 1fr; }
             .district-row { grid-template-columns: 1fr; }
             .district-remove { width: 100%; }
+            .delivery-panel-body { padding: 1rem; }
+            .delivery-panel-head { padding: 1rem; gap: .7rem; }
+            /* Save buttons become full-width thumb-friendly bars. */
+            .delivery-actions { justify-content: stretch; }
+            .delivery-actions .btn-delivery-save { width: 100%; }
+            .tg-actions .btn-delivery-save, .tg-actions .btn-tg-test { flex: 1 1 100%; }
+            .setting-toggle-row { flex-wrap: wrap; gap: .7rem; }
+            .setting-toggle-row > div { flex: 1 1 100%; }
+            .qr-box img:first-child { width: min(240px, 68vw); height: auto; }
+            .sitemap-url-row { flex-wrap: wrap; }
+            .sitemap-url-row .settings-sitemap-copy { width: 100%; }
         }
         .actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+        /* A <td> must stay a table-cell: making it a flex container stops it
+           stretching to the full row height, so its bottom border lands
+           above the row's border line and the line looks broken (right side
+           of every list table). Lay the buttons out inline instead. */
+        td.actions { display: table-cell; }
+        td.actions > form { display: inline-block; }
+        td.actions > * + * { margin-left: .4rem; }
         .empty { padding: 2rem; text-align: center; color: var(--muted); }
         .footer-note {
             margin-top: 1.2rem; text-align: center; color: #94a3b8; font-size: .75rem;
@@ -1190,8 +1259,11 @@
 
         <main class="content">
             <div class="page-head">
-                <h1>@yield('heading', 'Dashboard')</h1>
-                <p>@yield('subheading', 'Manage products and Vitrine theme')</p>
+                <div class="page-head-text">
+                    <h1>@yield('heading', 'Dashboard')</h1>
+                    <p>@yield('subheading', 'Manage products and Vitrine theme')</p>
+                </div>
+                @yield('page-head-action')
             </div>
 
             @if (session('error'))
@@ -1258,6 +1330,38 @@
             });
         });
 
+        // Inner settings sidebar: on mobile it is a left slide-in drawer
+        // opened from the page heading (elements exist only on pages that
+        // render the settings sidebar, e.g. Shop Setting).
+        var settingsMenuToggle = document.querySelector('[data-settings-menu-open]');
+
+        function setSettingsMenu(open) {
+            document.body.classList.toggle('settings-menu-open', open);
+            if (settingsMenuToggle) {
+                settingsMenuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            }
+        }
+
+        if (settingsMenuToggle) {
+            settingsMenuToggle.addEventListener('click', function () {
+                setSettingsMenu(!document.body.classList.contains('settings-menu-open'));
+            });
+        }
+
+        document.querySelectorAll('[data-settings-menu-close]').forEach(function (element) {
+            element.addEventListener('click', function () {
+                setSettingsMenu(false);
+            });
+        });
+
+        // Picking a section switches the panel, so close the drawer to
+        // reveal it (same as tapping a link in the main sidebar).
+        document.querySelectorAll('.settings-sidebar .settings-nav-link').forEach(function (link) {
+            link.addEventListener('click', function () {
+                setSettingsMenu(false);
+            });
+        });
+
         var areaNavToggle = document.querySelector('[data-area-nav-toggle]');
         var areaNavSubmenu = document.querySelector('[data-area-nav-submenu]');
 
@@ -1294,6 +1398,7 @@
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
                 setSidebar(false);
+                setSettingsMenu(false);
                 setProfileMenu(false);
             }
         });
@@ -1301,6 +1406,9 @@
         window.addEventListener('resize', function () {
             if (window.innerWidth > 980) {
                 setSidebar(false);
+            }
+            if (window.innerWidth > 900) {
+                setSettingsMenu(false);
             }
         });
     })();
@@ -1325,11 +1433,12 @@
             modal.classList.remove('is-open');
         }
 
-        document.querySelectorAll('form.js-delete-form').forEach(function (form) {
-            form.addEventListener('submit', function (event) {
-                event.preventDefault();
-                openModal(form);
-            });
+        // Delegated: AJAX-e replace howa table-er moto pore asha form-eo kaj korbe
+        document.addEventListener('submit', function (event) {
+            var form = event.target.closest('form.js-delete-form');
+            if (!form) return;
+            event.preventDefault();
+            openModal(form);
         });
 
         modal.querySelector('[data-delete-cancel]').addEventListener('click', closeModal);

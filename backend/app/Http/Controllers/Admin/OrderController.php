@@ -24,12 +24,17 @@ class OrderController extends Controller
         $orders = Order::query()
             ->withCount('items')
             ->when($request->filled('q'), function ($query) use ($request) {
-                $q = $request->string('q')->toString();
-                $query->where(function ($inner) use ($q) {
+                // "#VV-100001", "100001", phone, name or a price like "520" / "₹520.00"
+                $q = ltrim(trim($request->string('q')->toString()), '#');
+                $price = preg_replace('/[^0-9.]/', '', $q);
+                $query->where(function ($inner) use ($q, $price) {
                     $inner->where('order_number', 'like', "%{$q}%")
                         ->orWhere('customer_name', 'like', "%{$q}%")
                         ->orWhere('phone', 'like', "%{$q}%")
                         ->orWhere('address', 'like', "%{$q}%");
+                    if ($price !== '' && is_numeric($price)) {
+                        $inner->orWhere('total', (float) $price);
+                    }
                 });
             })
             ->when($request->filled('status'), fn ($query) => $query->where('status', $request->string('status')->toString()))

@@ -51,6 +51,36 @@ class VitrineApiTest extends TestCase
             ->assertJsonPath('items.0.product.variants.0.was', '₹500.00');
     }
 
+    public function test_vitrine_cache_is_forgotten_when_a_product_price_changes(): void
+    {
+        $category = Category::query()->create([
+            'slug' => 'clothing',
+            'name' => 'Clothing',
+            'sort_order' => 0,
+        ]);
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'slug' => 'city-tee',
+            'title' => 'City Tee',
+            'price_cents' => 40000,
+            'currency' => 'INR',
+            'cutout_path' => '/cutouts/city-tee.webp',
+            'cutout_width' => 600,
+            'cutout_height' => 900,
+            'is_active' => true,
+            'show_in_vitrine' => true,
+            'sort_order' => 0,
+        ]);
+
+        $this->getJson('/api/vitrine')->assertJsonPath('items.0.product.price', '₹400.00');
+
+        $product->update(['price_cents' => 45000, 'old_price_cents' => 60000]);
+
+        $this->getJson('/api/vitrine')
+            ->assertJsonPath('items.0.product.price', '₹450.00')
+            ->assertJsonPath('items.0.product.was', '₹600.00');
+    }
+
     public function test_vitrine_hides_old_price_when_it_is_not_higher_than_selling_price(): void
     {
         $category = Category::query()->create([

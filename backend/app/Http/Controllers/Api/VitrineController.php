@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 
 class VitrineController extends Controller
 {
@@ -15,6 +16,19 @@ class VitrineController extends Controller
      * own backend data, so the storefront panel stays fully dynamic.
      */
     public function __invoke(): JsonResponse
+    {
+        // This payload is read on every storefront visit but only changes
+        // when catalog/theme data changes; those models forget this key on
+        // save/delete (see AppServiceProvider), so prices never go stale.
+        $payload = Cache::rememberForever('vitrine.payload', fn (): array => $this->buildPayload());
+
+        return response()->json($payload);
+    }
+
+    /**
+     * @return array{brand: string, slogan: string, theme: array<string, mixed>, items: mixed}
+     */
+    private function buildPayload(): array
     {
         $products = Product::query()
             ->with([
@@ -206,11 +220,11 @@ class VitrineController extends Controller
 
         $theme = Setting::theme();
 
-        return response()->json([
+        return [
             'brand' => config('app.name', 'vibesveste'),
             'slogan' => 'Made to be worn · since 2026',
             'theme' => $theme,
             'items' => $items,
-        ]);
+        ];
     }
 }

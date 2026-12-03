@@ -123,6 +123,8 @@ class AdminProductTest extends TestCase
         ]);
 
         $response->assertSessionHasNoErrors();
+        // Update seshe edit page-e na theke product list-e fire jabe.
+        $response->assertRedirect(route('admin.products.index'));
         $this->assertSame(40000, $following->refresh()->price_cents);
         $this->assertSame(7000, $custom->refresh()->price_cents);
     }

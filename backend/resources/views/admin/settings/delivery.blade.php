@@ -4,6 +4,15 @@
 @section('heading', 'Shop Setting')
 @section('subheading', 'Set your delivery policy as per your business')
 
+{{-- Mobile only (≤900px): opens the inner Shop Settings sidebar as a
+     left slide-in drawer, like the main admin sidebar. --}}
+@section('page-head-action')
+    <button class="settings-menu-btn" type="button" data-settings-menu-open aria-expanded="false" aria-controls="shop-settings-sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h9M19 8h1M4 16h3M13 16h7"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg>
+        Menu
+    </button>
+@endsection
+
 @section('content')
     <form id="delivery-form" method="POST" action="{{ route('admin.settings.shop-setting.update') }}" enctype="multipart/form-data">
         @csrf
@@ -20,9 +29,11 @@
             $deliveryOpen = $errors->hasAny($deliveryFields) && ! $errors->hasAny(array_merge($sidePanelFields, $shopInfoFields));
         @endphp
 
+      <div class="settings-backdrop" data-settings-menu-close aria-hidden="true"></div>
+
       <div class="settings-layout">
-        {{-- Second sidebar: Shop Settings --}}
-        <aside class="settings-sidebar" aria-label="Shop Settings">
+        {{-- Second sidebar: Shop Settings (left drawer on mobile) --}}
+        <aside class="settings-sidebar" id="shop-settings-sidebar" aria-label="Shop Settings">
             <div class="settings-sidebar-head">
                 <span class="settings-sidebar-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v10h16V10M3 6l1.5-3h15L21 6l-1 4H4L3 6Z"/><path d="M9 20v-6h6v6"/></svg>
@@ -31,6 +42,9 @@
                     <strong>Shop Settings</strong>
                     <span>Manage your shop</span>
                 </div>
+                <button class="settings-sidebar-close" type="button" data-settings-menu-close aria-label="Close shop settings menu">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
             </div>
 
             <nav class="settings-nav">

@@ -86,7 +86,10 @@ function setupFallback(el: HTMLElement) {
       const pic = document.createElement("span");
       pic.className = "vs-card-pic";
       const im = document.createElement("img");
-      im.src = it.thumb || it.image;
+      // Grid sudhu fallback (is-flat) holei lage — 3D room cholle ei chobi
+      // load kore labh nei, room eki chobi texture hishebe abar anbe.
+      if (el.classList.contains("is-flat")) im.src = it.thumb || it.image;
+      else im.dataset.src = it.thumb || it.image;
       im.onerror = () => {
         im.style.display = "none";
       };
@@ -108,6 +111,18 @@ function setupFallback(el: HTMLElement) {
       grid.appendChild(a);
     }
   });
+
+  // Fallback grid active holei kebol tar chobi load koro
+  if (grid && !el.classList.contains("is-flat")) {
+    const mo = new MutationObserver(() => {
+      if (!el.classList.contains("is-flat")) return;
+      mo.disconnect();
+      grid.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((im) => {
+        im.src = im.dataset.src || "";
+      });
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
 
   let gl: RenderingContext | null = null;
   try {
