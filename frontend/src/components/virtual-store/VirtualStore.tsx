@@ -264,6 +264,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             <div className="vs-pi">
               <p className="vs-cat" data-p-cat />
               <h2 className="vs-name" data-p-name />
+              <p className="vs-kind" data-p-kind hidden />
               <p className="vs-price">
                 <span data-p-price />
                 <s data-p-was hidden />
@@ -375,6 +376,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
               <div className="vs-detail-info">
                 <p className="vs-cat" data-d-cat />
                 <h2 className="vs-detail-name" data-d-name />
+                <p className="vs-kind" data-d-kind hidden />
                 <p className="vs-price vs-detail-price">
                   <span data-d-price />
                   <s data-d-was hidden />

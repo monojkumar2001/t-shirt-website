@@ -831,7 +831,7 @@ $totalDue = $grandTotal - $advancePayment;
         </div>
 
         <footer class="fixed bottom-0 left-0 bg-slate-100 w-full text-neutral-600 text-center text-xs py-3">
-            <a href="http:s//vibesveste.com" target="_blank" rel="noopener noreferrer">VibesVeste</a>
+            <a href="https://vibesveste.com" target="_blank" rel="noopener noreferrer">VibesVeste</a>
             <span class="text-slate-300 px-2">|</span>
             info@vibesveste.com
             <span class="text-slate-300 px-2">|</span>

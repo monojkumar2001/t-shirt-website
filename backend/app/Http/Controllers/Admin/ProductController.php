@@ -96,13 +96,21 @@ class ProductController extends Controller
     {
         $data = $this->validated($request, $product);
         $this->applyCutoutUpload($request, $data['attributes']);
+        $previousPriceCents = $product->price_cents;
         $product->update($data['attributes']);
+        // Variants that simply followed the old selling price keep following
+        // the new one, so an admin price edit never leaves stale prices behind.
+        if ($product->price_cents !== $previousPriceCents) {
+            $product->variants()
+                ->where('price_cents', $previousPriceCents)
+                ->update(['price_cents' => $product->price_cents]);
+        }
         $this->syncDetailsAndImages($product, $data['details'], $data['images']);
         $product->colors()->sync($data['color_ids']);
         $product->sizes()->sync($data['size_ids']);
 
         return redirect()
-            ->route('admin.products.edit', $product)
+            ->route('admin.products.index')
             ->with('status', 'Product updated.');
     }
 

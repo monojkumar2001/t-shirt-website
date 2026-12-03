@@ -32,21 +32,27 @@ class VitrineController extends Controller
 
         $items = $products->map(function (Product $product) {
             $price = $product->formattedPrice();
+            // Old (compare-at) price shown struck through next to the selling
+            // price — only when admin set one higher than the selling price.
+            $was = $product->old_price_cents !== null && $product->old_price_cents > $product->price_cents
+                ? (string) $product->formattedOldPrice()
+                : '';
             // Relative /cutouts/... so the Next.js storefront can load textures same-origin (WebGL needs CORS otherwise).
             $imageUrl = str_starts_with((string) $product->cutout_path, '/')
                 ? $product->cutout_path
                 : '/'.ltrim((string) $product->cutout_path, '/');
             $firstVariant = $product->variants->first();
 
-            $realVariants = $product->variants->map(function ($variant) use ($price) {
+            // Admin has no per-variant pricing: the product's selling price is
+            // the single source of truth (orders charge it too), so a stale
+            // variant price_cents (e.g. from seeding) must never override it.
+            $realVariants = $product->variants->map(function ($variant) use ($price, $was) {
                 return [
                     'id' => $variant->id,
                     'options' => $variant->options,
                     'available' => $variant->available,
-                    'price' => $variant->price_cents
-                        ? Product::formatMoney($variant->price_cents)
-                        : $price,
-                    'was' => '',
+                    'price' => $price,
+                    'was' => $was,
                     'min' => 1,
                     'step' => 1,
                     'max' => 0,
@@ -127,10 +133,8 @@ class VitrineController extends Controller
                             'id' => $matching ? ($matching->id * 1000) + $comboIndex : ($product->id * 1000) + $comboIndex,
                             'options' => $comboOptions,
                             'available' => $matching ? (bool) $matching->available : true,
-                            'price' => $matching && $matching->price_cents
-                                ? Product::formatMoney($matching->price_cents)
-                                : $price,
-                            'was' => '',
+                            'price' => $price,
+                            'was' => $was,
                             'min' => 1,
                             'step' => 1,
                             'max' => 0,
@@ -157,6 +161,7 @@ class VitrineController extends Controller
                     'id' => $product->id,
                     'url' => '/products/'.$product->slug,
                     'price' => $price,
+                    'was' => $was,
                     'brand' => $product->brand ? [
                         'id' => $product->brand->id,
                         'name' => $product->brand->name,

@@ -95,7 +95,7 @@
 
             <div class="settings-sidebar-note">
                 <strong>Delivery policy</strong>
-                Set inside / outside Dhaka charges, district-wise charges, or make delivery free.
+                Set inside / outside Kolkata charges, district-wise charges, or make delivery free.
             </div>
         </aside>
 
@@ -134,7 +134,7 @@
                 </span>
                 <div>
                     <h2>Regular Delivery</h2>
-                    <p>Inside &amp; outside Dhaka charges</p>
+                    <p>Inside &amp; outside Kolkata charges</p>
                 </div>
             </div>
             <div class="delivery-panel-body">
@@ -144,7 +144,7 @@
                         <input id="inside_dhaka" name="inside_dhaka" type="number" min="0" step="0.01" value="{{ old('inside_dhaka', $setting->inside_charge) }}">
                     </div>
                     <div class="field">
-                        <label for="outside_dhaka">Outside Dhaka (₹)</label>
+                        <label for="outside_dhaka">Outside Kolkata (₹)</label>
                         <input id="outside_dhaka" name="outside_dhaka" type="number" min="0" step="0.01" value="{{ old('outside_dhaka', $setting->outside_charge) }}">
                     </div>
                 </div>

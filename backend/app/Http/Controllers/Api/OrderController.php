@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliverySetting;
+use App\Models\District;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +30,8 @@ class OrderController extends Controller
             'postal_code' => ['required', 'string', 'max:20'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'payment_method' => ['nullable', 'string', 'max:50'],
+            'delivery_area' => ['nullable', 'string', Rule::in(['inside', 'outside'])],
+            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => [
                 'required',
@@ -71,6 +75,25 @@ class OrderController extends Controller
 
             $address = trim($data['address']).', '.trim($data['city']).' - '.trim($data['postal_code']);
 
+            // Delivery charge is calculated here from the admin delivery
+            // settings (mode / area / district / free-above threshold) —
+            // the browser only chooses the area or district, never a price.
+            $setting = DeliverySetting::current();
+            $districtId = isset($data['district_id']) ? (int) $data['district_id'] : null;
+            $deliveryCharge = $setting->deliveryChargeFor(
+                $subtotal,
+                $data['delivery_area'] ?? null,
+                $districtId,
+            );
+
+            $deliveryArea = match ($setting->mode) {
+                'regular' => $data['delivery_area'] ?? 'inside',
+                'specific' => $districtId
+                    ? mb_substr((string) (District::query()->find($districtId)?->name ?? 'specific'), 0, 20)
+                    : 'specific',
+                default => null,
+            };
+
             $order = Order::query()->create([
                 'order_number' => 'TMP-'.uniqid(),
                 'customer_name' => $data['customer_name'],
@@ -82,12 +105,11 @@ class OrderController extends Controller
                 'channel' => 'Website',
                 'payment_method' => $data['payment_method'] ?? 'Cash on Delivery',
                 'payment_status' => 'pending',
-                // The storefront checkout shows "Delivery: Free", so the
-                // website order total stays subtotal-only like the UI.
-                'delivery_charge' => 0,
+                'delivery_area' => $deliveryArea,
+                'delivery_charge' => $deliveryCharge,
                 'subtotal' => $subtotal,
                 'discount' => 0,
-                'total' => $subtotal,
+                'total' => $subtotal + $deliveryCharge,
                 'internal_note' => $data['notes'] ?? null,
             ]);
 

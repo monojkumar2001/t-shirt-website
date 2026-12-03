@@ -627,6 +627,7 @@ export function registerVirtualStore(apiBase) {
       this.detailOpen = true;
       $('[data-d-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       $('[data-d-name]').textContent = it.title;
+      { const kindEl = $('[data-d-kind]'); const kind = String(it.kind || p.kind || '').trim(); kindEl.textContent = kind; kindEl.hidden = !kind; }
       { const brandEl = $('[data-d-brand]'); const brandName = (p.brand && (p.brand.name || p.brand)) || it.brand || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
       this.setDescription($('[data-d-desc]'), p.description, `${it.title} — part of the ${(it.category_name || this.catWord[it.cat] || '')} collection. Pick your size below and add it to your cart without leaving the store.`);
       const v = this.variant(i);
@@ -664,7 +665,7 @@ export function registerVirtualStore(apiBase) {
             this.paintVariant(i);
             container.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b));
             const nv = this.variant(i);
-            if (nv) $('[data-d-price]').textContent = nv.price;
+            if (nv) { $('[data-d-price]').textContent = nv.price; const dWas = $('[data-d-was]'); dWas.textContent = nv.was ? nv.was : ''; dWas.hidden = !nv.was; }
             const addBtn = $('[data-d-add]');
             if (addBtn && nv) addBtn.disabled = !nv.available;
           });
@@ -786,6 +787,7 @@ export function registerVirtualStore(apiBase) {
       $('[data-p-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       { const list = this.lists[it.cat] || [i]; $('[data-p-count]').textContent = `${list.indexOf(i) + 1} / ${list.length}`; $('[data-pager]').hidden = list.length < 2; }
       $('[data-p-name]').textContent = it.title;
+      { const kindEl = $('[data-p-kind]'); const kind = String(it.kind || (p && p.kind) || '').trim(); kindEl.textContent = kind; kindEl.hidden = !kind; }
       { const brandEl = $('[data-p-brand]'); const brandName = p && ((p.brand && (p.brand.name || p.brand)) || it.brand) || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
       const more = $('[data-p-link]'); more.hidden = !(p && p.url); if (p && p.url) more.href = p.url;
       const gal = $('[data-p-gal]'); gal.textContent = '';

@@ -25,11 +25,36 @@ type PlacedOrder = {
   name: string;
   phone: string;
   itemCount: number;
+  subtotal: number;
+  deliveryCharge: number;
   total: number;
   priceSample: string;
   invoiceUrl: string;
   invoiceDownloadUrl: string;
 };
+
+type DeliveryDistrict = {
+  id: number;
+  name: string;
+  state: string | null;
+  charge: number | null;
+};
+
+type DeliverySettings = {
+  mode: "regular" | "specific" | "free";
+  insideCharge: number | null;
+  outsideCharge: number | null;
+  freeAbove: number | null;
+  defaultCharge: number | null;
+  note: string | null;
+  districts: DeliveryDistrict[];
+};
+
+function toAmount(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+}
 
 const apiBase =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
@@ -62,6 +87,11 @@ export default function CheckoutClient() {
   const [placedOrder, setPlacedOrder] = useState<PlacedOrder | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [delivery, setDelivery] = useState<DeliverySettings | null>(null);
+  const [deliveryLoaded, setDeliveryLoaded] = useState(false);
+  const [deliveryArea, setDeliveryArea] = useState<"inside" | "outside">("inside");
+  const [districtId, setDistrictId] = useState("");
+  const [deliveryFieldError, setDeliveryFieldError] = useState("");
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -69,6 +99,62 @@ export default function CheckoutClient() {
       setReady(true);
     });
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  // Delivery charge admin settings theke ashe — frontend-e hardcode na.
+  useEffect(() => {
+    let cancelled = false;
+
+    fetch(`${apiBase}/shop-setting`, { headers: { Accept: "application/json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (cancelled) return;
+        const raw = payload?.data?.delivery as Record<string, unknown> | undefined;
+        if (!raw) return;
+
+        const mode =
+          raw.mode === "specific" || raw.mode === "free" ? raw.mode : "regular";
+        const districts: DeliveryDistrict[] = Array.isArray(raw.districts)
+          ? raw.districts
+              .filter(
+                (district): district is Record<string, unknown> =>
+                  !!district && typeof district === "object",
+              )
+              .map((district) => ({
+                id: Number(district.id),
+                name: String(district.name ?? ""),
+                state:
+                  typeof district.state === "string" ? district.state : null,
+                charge: toAmount(district.charge),
+              }))
+              .filter((district) => district.id > 0 && district.name !== "")
+          : [];
+
+        setDelivery({
+          mode,
+          insideCharge: toAmount(raw.inside_charge),
+          outsideCharge: toAmount(raw.outside_charge),
+          freeAbove: toAmount(raw.free_above),
+          defaultCharge: toAmount(raw.default_charge),
+          note: typeof raw.note === "string" && raw.note.trim() ? raw.note : null,
+          districts,
+        });
+
+        // Ekta-i district thakle seta age thekei select kore di.
+        if (mode === "specific" && districts.length === 1) {
+          setDistrictId(String(districts[0].id));
+        }
+      })
+      .catch(() => {
+        // Settings na eleo order place hobe — backend-i final charge hisab kore.
+      })
+      .finally(() => {
+        if (!cancelled) setDeliveryLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const itemCount = useMemo(
@@ -80,6 +166,32 @@ export default function CheckoutClient() {
     [lines],
   );
   const priceSample = lines[0]?.priceSample || "₹0.00";
+
+  // Admin delivery settings onujayi charge — order place korar somoy
+  // backend abar ek-i hisab kore, tai browser price pathaleo labh nai.
+  const selectedDistrict =
+    delivery?.districts.find((district) => String(district.id) === districtId) ||
+    null;
+  const qualifiesForFreeDelivery =
+    !!delivery &&
+    delivery.mode === "regular" &&
+    delivery.freeAbove !== null &&
+    delivery.freeAbove > 0 &&
+    subtotal >= delivery.freeAbove;
+  const deliveryCharge = !delivery
+    ? 0
+    : delivery.mode === "free"
+      ? 0
+      : delivery.mode === "regular"
+        ? qualifiesForFreeDelivery
+          ? 0
+          : deliveryArea === "inside"
+            ? (delivery.insideCharge ?? 0)
+            : (delivery.outsideCharge ?? 0)
+        : selectedDistrict
+          ? (selectedDistrict.charge ?? delivery.defaultCharge ?? 0)
+          : (delivery.defaultCharge ?? 0);
+  const total = subtotal + deliveryCharge;
 
   const updateLines = (nextLines: CartLine[]) => {
     setLines(nextLines);
@@ -119,8 +231,18 @@ export default function CheckoutClient() {
     if (form.postalCode.trim().length < 3)
       nextErrors.postalCode = "Enter your postal code.";
 
+    const needsDistrict =
+      delivery?.mode === "specific" && delivery.districts.length > 0 && !districtId;
+    setDeliveryFieldError(needsDistrict ? "Select your district." : "");
+
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || lines.length === 0 || submitting) return;
+    if (
+      Object.keys(nextErrors).length > 0 ||
+      needsDistrict ||
+      lines.length === 0 ||
+      submitting
+    )
+      return;
 
     // Backend-e real order create kori — oi order number-er invoice-i
     // customer download korte parbe (age local-e fake number banto).
@@ -140,6 +262,12 @@ export default function CheckoutClient() {
           postal_code: form.postalCode.trim(),
           notes: form.notes.trim() || null,
           payment_method: "Cash on Delivery",
+          ...(delivery?.mode === "regular"
+            ? { delivery_area: deliveryArea }
+            : {}),
+          ...(delivery?.mode === "specific" && districtId
+            ? { district_id: Number(districtId) }
+            : {}),
           items: lines.map((line) => ({
             product_id: line.productId,
             quantity: line.quantity,
@@ -154,6 +282,8 @@ export default function CheckoutClient() {
         data?: {
           order_number: string;
           item_count: number;
+          subtotal: number;
+          delivery_charge: number;
           total: number;
           invoice_url: string;
           invoice_download_url: string;
@@ -176,6 +306,8 @@ export default function CheckoutClient() {
         name: form.fullName.trim(),
         phone: form.phone.trim(),
         itemCount: payload.data.item_count,
+        subtotal: payload.data.subtotal ?? subtotal,
+        deliveryCharge: payload.data.delivery_charge ?? deliveryCharge,
         total: payload.data.total,
         priceSample,
         invoiceUrl: payload.data.invoice_url,
@@ -233,10 +365,18 @@ export default function CheckoutClient() {
               been received. We will contact you at {placedOrder.phone} to confirm
               delivery.
             </p>
-            <div className="mx-auto mt-8 grid max-w-md grid-cols-2 gap-3 text-left">
+            <div className="mx-auto mt-8 grid max-w-lg grid-cols-3 gap-3 text-left">
               <div className="rounded-[14px] sm:rounded-2xl bg-neutral-50 p-4">
                 <p className="text-xs text-neutral-500">Items</p>
                 <p className="mt-1 font-bold">{placedOrder.itemCount}</p>
+              </div>
+              <div className="rounded-[14px] sm:rounded-2xl bg-neutral-50 p-4">
+                <p className="text-xs text-neutral-500">Delivery</p>
+                <p className="mt-1 font-bold">
+                  {placedOrder.deliveryCharge === 0
+                    ? "Free"
+                    : formatMoney(placedOrder.deliveryCharge, placedOrder.priceSample)}
+                </p>
               </div>
               <div className="rounded-[14px] sm:rounded-2xl bg-neutral-50 p-4">
                 <p className="text-xs text-neutral-500">Total</p>
@@ -296,8 +436,11 @@ export default function CheckoutClient() {
 
         {lines.length === 0 ? (
           <section className="mt-10 rounded-[18px] sm:rounded-[28px] bg-white p-8 text-center shadow-[0_24px_70px_rgba(23,23,23,0.08)] sm:p-12">
-            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-neutral-100 text-2xl">
-              🛍
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-neutral-100 text-neutral-700">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5.5 8h13l-1.1 12.1a1.6 1.6 0 0 1-1.6 1.4H8.2a1.6 1.6 0 0 1-1.6-1.4L5.5 8Z" />
+                <path d="M8.5 10.5V6.8a3.5 3.5 0 0 1 7 0v3.7" />
+              </svg>
             </div>
             <h2 className="mt-5 text-2xl font-bold">Your cart is empty</h2>
             <p className="mx-auto mt-3 max-w-md leading-7 text-neutral-600">
@@ -407,6 +550,128 @@ export default function CheckoutClient() {
                 </label>
               </div>
 
+              <h2 className="mt-10 text-xl font-bold">Delivery</h2>
+
+              {!deliveryLoaded ? (
+                <p className="mt-5 text-sm text-neutral-500">
+                  Loading delivery options…
+                </p>
+              ) : !delivery ? (
+                <p className="mt-5 text-sm text-neutral-500">
+                  Delivery charge will be calculated when your order is placed.
+                </p>
+              ) : delivery.mode === "free" ? (
+                <div className="mt-5 rounded-[14px] sm:rounded-2xl border border-green-200 bg-green-50 p-5">
+                  <p className="font-semibold text-green-800">Free delivery</p>
+                  <p className="mt-1 text-sm leading-6 text-green-700">
+                    No delivery charge on any order.
+                  </p>
+                </div>
+              ) : delivery.mode === "regular" ? (
+                <div className="mt-5">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          value: "inside" as const,
+                          label: "Inside Kolkata",
+                          charge: delivery.insideCharge ?? 0,
+                        },
+                        {
+                          value: "outside" as const,
+                          label: "Outside Kolkata",
+                          charge: delivery.outsideCharge ?? 0,
+                        },
+                      ]
+                    ).map((option) => (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-start gap-3 rounded-[14px] sm:rounded-2xl border p-4 transition ${
+                          deliveryArea === option.value
+                            ? "border-neutral-900 bg-neutral-50"
+                            : "border-neutral-200 hover:border-neutral-300"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="delivery-area"
+                          checked={deliveryArea === option.value}
+                          onChange={() => setDeliveryArea(option.value)}
+                          className="mt-1 h-4 w-4 accent-black"
+                        />
+                        <span>
+                          <span className="block font-semibold">{option.label}</span>
+                          <span className="mt-1 block text-sm text-neutral-500">
+                            {qualifiesForFreeDelivery
+                              ? "Free"
+                              : option.charge === 0
+                                ? "Free"
+                                : formatMoney(option.charge, priceSample)}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {delivery.freeAbove !== null && delivery.freeAbove > 0 && (
+                    <p
+                      className={`mt-3 text-sm ${
+                        qualifiesForFreeDelivery
+                          ? "font-medium text-green-700"
+                          : "text-neutral-500"
+                      }`}
+                    >
+                      {qualifiesForFreeDelivery
+                        ? `Your order qualifies for free delivery (above ${formatMoney(delivery.freeAbove, priceSample)}).`
+                        : `Free delivery on orders above ${formatMoney(delivery.freeAbove, priceSample)}.`}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-5">
+                  <label className="grid gap-2 text-sm font-medium">
+                    District *
+                    <select
+                      value={districtId}
+                      onChange={(event) => {
+                        setDistrictId(event.target.value);
+                        setDeliveryFieldError("");
+                      }}
+                      className="h-12 rounded-[10px] sm:rounded-xl border border-neutral-200 bg-white px-4 font-normal outline-none transition focus:border-neutral-900 focus:ring-4 focus:ring-black/5"
+                    >
+                      <option value="">Select district</option>
+                      {delivery.districts.map((district) => (
+                        <option key={district.id} value={district.id}>
+                          {district.name}
+                          {district.state ? ` (${district.state})` : ""} —{" "}
+                          {formatMoney(
+                            district.charge ?? delivery.defaultCharge ?? 0,
+                            priceSample,
+                          )}
+                        </option>
+                      ))}
+                    </select>
+                    {deliveryFieldError && (
+                      <span className="text-xs text-red-600">
+                        {deliveryFieldError}
+                      </span>
+                    )}
+                  </label>
+                  {delivery.districts.length === 0 && (
+                    <p className="mt-3 text-sm text-neutral-500">
+                      Delivery charge{" "}
+                      {formatMoney(delivery.defaultCharge ?? 0, priceSample)}{" "}
+                      applies to all areas.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {delivery?.note && (
+                <p className="mt-4 text-sm leading-6 text-neutral-500">
+                  {delivery.note}
+                </p>
+              )}
+
               <h2 className="mt-10 text-xl font-bold">Payment method</h2>
               <label className="mt-5 flex cursor-pointer items-start gap-4 rounded-[14px] sm:rounded-2xl border border-neutral-900 bg-neutral-50 p-5">
                 <input type="radio" name="payment" checked readOnly className="mt-1 h-4 w-4 accent-black" />
@@ -496,12 +761,33 @@ export default function CheckoutClient() {
                   <span>{formatMoney(subtotal, priceSample)}</span>
                 </div>
                 <div className="flex justify-between text-neutral-600">
-                  <span>Delivery</span>
-                  <span className="font-semibold text-green-700">Free</span>
+                  <span>
+                    Delivery
+                    {delivery?.mode === "regular"
+                      ? deliveryArea === "inside"
+                        ? " (Inside Kolkata)"
+                        : " (Outside Kolkata)"
+                      : delivery?.mode === "specific" && selectedDistrict
+                        ? ` (${selectedDistrict.name})`
+                        : ""}
+                  </span>
+                  {!deliveryLoaded ? (
+                    <span className="text-neutral-400">Loading…</span>
+                  ) : deliveryCharge === 0 ? (
+                    <span className="font-semibold text-green-700">Free</span>
+                  ) : (
+                    <span>{formatMoney(deliveryCharge, priceSample)}</span>
+                  )}
                 </div>
+                {qualifiesForFreeDelivery && (
+                  <p className="text-xs text-green-700">
+                    Free delivery applied — your order is above{" "}
+                    {formatMoney(delivery?.freeAbove ?? 0, priceSample)}.
+                  </p>
+                )}
                 <div className="flex justify-between border-t border-neutral-100 pt-4 text-base font-bold">
                   <span>Total</span>
-                  <span>{formatMoney(subtotal, priceSample)}</span>
+                  <span>{formatMoney(total, priceSample)}</span>
                 </div>
               </div>
 
@@ -517,7 +803,7 @@ export default function CheckoutClient() {
               >
                 {submitting
                   ? "Placing your order…"
-                  : `Place order · ${formatMoney(subtotal, priceSample)}`}
+                  : `Place order · ${formatMoney(total, priceSample)}`}
               </button>
               <p className="mt-3 text-center text-xs leading-5 text-neutral-400">
                 By placing this order, you confirm your delivery details are correct.
