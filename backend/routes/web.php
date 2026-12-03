@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DistrictController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ShopSettingController;
+use App\Http\Controllers\Admin\SizeController;
 use App\Http\Controllers\Admin\StateController;
 use App\Http\Controllers\Admin\ThemeController;
 use App\Http\Controllers\Auth\LoginController;
@@ -42,6 +43,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('brands', BrandController::class)->except(['show']);
         Route::resource('colors', ColorController::class)->except(['show']);
+        Route::resource('sizes', SizeController::class)->except(['show']);
         Route::resource('countries', CountryController::class)->except(['show']);
         Route::resource('states', StateController::class)->except(['show']);
         Route::resource('districts', DistrictController::class)->except(['show']);

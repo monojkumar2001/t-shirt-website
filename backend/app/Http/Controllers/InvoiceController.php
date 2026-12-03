@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DeliverySetting;
 use App\Models\Order;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Response;
@@ -49,10 +50,11 @@ class InvoiceController extends Controller
 
         // Dompdf cannot fetch the logo over HTTP — give it the local file.
         $shop = (array) $data['shop'];
-        $logoPath = public_path('images/vibesveste-logo.png');
-        $shop['logo'] = is_file($logoPath)
-            ? str_replace('\\', '/', $logoPath)
+        $logoFile = $shop['logo_file'] ?? null;
+        $shop['logo'] = is_string($logoFile) && is_file($logoFile)
+            ? str_replace('\\', '/', $logoFile)
             : null;
+        unset($shop['logo_file']);
         $data['shop'] = (object) $shop;
 
         return Pdf::loadView('invoice.invoice', $data + ['autoPrint' => false])
@@ -77,6 +79,12 @@ class InvoiceController extends Controller
     {
         $isPaid = $order->payment_status === 'paid';
 
+        // Shop identity comes from Admin → Shop Setting → Shop Information,
+        // so the invoice always shows the shop's real contact details.
+        // Empty fields stay empty (the template hides them) instead of
+        // falling back to placeholder contact details.
+        $setting = DeliverySetting::current();
+
         $invoiceOrder = (object) [
             'id' => $order->id,
             'order_id' => $order->order_number,
@@ -91,19 +99,33 @@ class InvoiceController extends Controller
             'payment_method' => $order->payment_method,
             'total_price' => (float) $order->subtotal,
             'discount_price' => (float) $order->discount,
+            // VAT actually charged on this order (stored at order time),
+            // so the invoice does not change if the rate changes later.
+            'vat_amount' => (float) ($order->vat ?? 0),
+            'vat_rate' => $order->vat_rate !== null
+                ? (float) $order->vat_rate
+                : (float) ($setting->vat_percentage ?? 0),
             'delivery_charge' => (float) $order->delivery_charge,
             'pay_amount' => $isPaid ? (float) $order->total : 0,
         ];
 
+        $uploadedLogo = trim((string) ($setting->shop_logo_path ?? ''));
+        $logoRelative = $uploadedLogo !== '' && is_file(public_path($uploadedLogo))
+            ? $uploadedLogo
+            : 'images/vibesveste-logo.png';
+
         $shop = (object) [
-            'logo' => url('images/vibesveste-logo.png'),
-            'name' => 'VibesVeste',
-            'email' => 'info@vibesveste.com',
-            'number' => '+91 00000 00000',
-            'address' => 'Kolkata, West Bengal',
+            'logo' => url($logoRelative),
+            'logo_file' => public_path($logoRelative),
+            'name' => filled($setting->business_name) ? $setting->business_name : 'VibesVeste',
+            'email' => filled($setting->shop_email) ? $setting->shop_email : null,
+            'number' => filled($setting->shop_phone) ? $setting->shop_phone : null,
+            'address' => filled($setting->shop_address) ? $setting->shop_address : null,
+            'country' => filled($setting->shop_country) ? $setting->shop_country : 'India',
+            'site_url' => $setting->resolvedSiteUrl(),
             'color' => '#fe6a49',
-            'vat_tax' => 0,
-            'country' => 2,
+            'vat_tax' => (float) ($setting->vat_percentage ?? 0),
+            'currency_symbol' => '₹',
         ];
 
         $orderItems = $order->items->map(fn ($item) => (object) [

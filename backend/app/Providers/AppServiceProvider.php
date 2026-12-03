@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Color;
+use App\Models\DeliverySetting;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\Setting;
@@ -32,7 +33,9 @@ class AppServiceProvider extends ServiceProvider
         // included) always reflects the latest admin edits.
         $forgetVitrine = static fn () => Cache::forget('vitrine.payload');
 
-        foreach ([Product::class, ProductVariant::class, Category::class, Brand::class, Color::class, Size::class, Setting::class] as $model) {
+        // DeliverySetting feeds the payload too (Maintain Stock /
+        // Show Sold Count toggles), so it invalidates the cache as well.
+        foreach ([Product::class, ProductVariant::class, Category::class, Brand::class, Color::class, Size::class, Setting::class, DeliverySetting::class] as $model) {
             $model::saved($forgetVitrine);
             $model::deleted($forgetVitrine);
         }

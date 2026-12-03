@@ -6,10 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\DeliverySetting;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\TelegramNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class OrderController extends Controller
@@ -75,7 +77,7 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TelegramNotifier $telegram): RedirectResponse
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
@@ -128,6 +130,26 @@ class OrderController extends Controller
                 ? 0.0
                 : (float) ($data['delivery_area'] === 'inside' ? ($setting->inside_charge ?? 0) : ($setting->outside_charge ?? 0));
 
+            $quantities = [];
+            foreach ($lines as $line) {
+                $quantities[$line['product']->id] = ($quantities[$line['product']->id] ?? 0) + $line['qty'];
+            }
+
+            // "Maintain Stock" (Shop Setting) — same rule as the storefront.
+            if ($setting->maintain_stock) {
+                foreach ($quantities as $productId => $qty) {
+                    $product = $products->get($productId);
+                    if ($product && ! $setting->stockAllows($product, $qty)) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Not enough stock for \"{$product->title}\" — only {$product->stock_quantity} left."],
+                        ]);
+                    }
+                }
+            }
+
+            // VAT from the admin VAT % setting, on the after-discount amount.
+            $vat = $setting->vatAmountFor($subtotal - $discount);
+
             $order = Order::query()->create([
                 'order_number' => 'TMP-'.uniqid(),
                 'customer_name' => $data['customer_name'],
@@ -142,8 +164,10 @@ class OrderController extends Controller
                 'delivery_area' => $data['delivery_area'],
                 'subtotal' => $subtotal,
                 'discount' => $discount,
+                'vat' => $vat,
+                'vat_rate' => $setting->vatRate() > 0 ? $setting->vatRate() : null,
                 'delivery_charge' => $deliveryCharge,
-                'total' => $subtotal - $discount + $deliveryCharge,
+                'total' => $subtotal - $discount + $vat + $deliveryCharge,
                 'internal_note' => $data['internal_note'] ?? null,
             ]);
 
@@ -161,8 +185,15 @@ class OrderController extends Controller
                 ]);
             }
 
+            foreach ($quantities as $productId => $qty) {
+                $products->get($productId)?->recordSale($qty, (bool) $setting->maintain_stock);
+            }
+
             return $order;
         });
+
+        // POS orders trigger the same Telegram new-order alert as the storefront.
+        $telegram->notifyNewOrder($order);
 
         return redirect()
             ->route('admin.orders.show', $order)

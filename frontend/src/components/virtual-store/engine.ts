@@ -639,7 +639,7 @@ export function registerVirtualStore(apiBase) {
       const v = this.variant(i);
       $('[data-d-price]').textContent = v ? v.price : p.price;
       const was = $('[data-d-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
-      $('[data-d-stock]').textContent = p.variants.some((x) => x.available) ? 'In stock' : 'Sold out';
+      $('[data-d-stock]').textContent = (p.variants.some((x) => x.available) ? 'In stock' : 'Sold out') + (p.sold_count > 0 ? ` · ${p.sold_count} sold` : '');
       const img = $('[data-d-img]'), main = (p.images && p.images[0] && (p.images[0].src || p.images[0].thumb)) || it.image;
       img.src = main; img.alt = it.title;
       img.onerror = () => { if (it.image && img.getAttribute('src') !== it.image) img.src = it.image; };

@@ -1152,6 +1152,10 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><circle cx="9" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15" cy="15.5" r="1.3" fill="currentColor"/></svg>
                 Colors
             </a>
+            <a class="nav-link {{ request()->routeIs('admin.sizes.*') ? 'is-active' : '' }}" href="{{ route('admin.sizes.index') }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M4 4l16 16M7 8l1.5 1.5M10 11l1.5 1.5M13 14l1.5 1.5"/></svg>
+                Sizes
+            </a>
             @php
                 $areaActive = request()->routeIs('admin.countries.*')
                     || request()->routeIs('admin.states.*')

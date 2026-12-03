@@ -7,10 +7,12 @@ use App\Models\DeliverySetting;
 use App\Models\District;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\TelegramNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -19,7 +21,7 @@ class OrderController extends Controller
      * same orders table the admin panel manages) and returns the public
      * invoice links so the customer can download their invoice.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, TelegramNotifier $telegram): JsonResponse
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
@@ -94,6 +96,30 @@ class OrderController extends Controller
                 default => null,
             };
 
+            // Quantity wanted per product (one product can appear on
+            // several lines with different variants).
+            $quantities = [];
+            foreach ($lines as $line) {
+                $quantities[$line['product']->id] = ($quantities[$line['product']->id] ?? 0) + $line['quantity'];
+            }
+
+            // "Maintain Stock" (Shop Setting): reject the order when the
+            // shop does not have enough units left.
+            if ($setting->maintain_stock) {
+                foreach ($quantities as $productId => $qty) {
+                    $product = $products->get($productId);
+                    if ($product && ! $setting->stockAllows($product, $qty)) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Not enough stock for \"{$product->title}\" — only {$product->stock_quantity} left."],
+                        ]);
+                    }
+                }
+            }
+
+            // VAT from the admin VAT % setting, on the (discount-free)
+            // storefront subtotal.
+            $vat = $setting->vatAmountFor($subtotal);
+
             $order = Order::query()->create([
                 'order_number' => 'TMP-'.uniqid(),
                 'customer_name' => $data['customer_name'],
@@ -109,7 +135,9 @@ class OrderController extends Controller
                 'delivery_charge' => $deliveryCharge,
                 'subtotal' => $subtotal,
                 'discount' => 0,
-                'total' => $subtotal + $deliveryCharge,
+                'vat' => $vat,
+                'vat_rate' => $setting->vatRate() > 0 ? $setting->vatRate() : null,
+                'total' => $subtotal + $vat + $deliveryCharge,
                 'internal_note' => $data['notes'] ?? null,
             ]);
 
@@ -128,8 +156,16 @@ class OrderController extends Controller
                 ]);
             }
 
+            foreach ($quantities as $productId => $qty) {
+                $products->get($productId)?->recordSale($qty, (bool) $setting->maintain_stock);
+            }
+
             return $order;
         });
+
+        // Telegram new-order alert (Shop Setting → Telegram Order Alert).
+        // The notifier swallows failures, so checkout never breaks on it.
+        $telegram->notifyNewOrder($order);
 
         $invoiceUrl = route('invoice.public', ['orderNumber' => $order->order_number]);
 
@@ -140,6 +176,7 @@ class OrderController extends Controller
                 'phone' => $order->phone,
                 'item_count' => (int) $order->items()->sum('quantity'),
                 'subtotal' => (float) $order->subtotal,
+                'vat' => (float) $order->vat,
                 'delivery_charge' => (float) $order->delivery_charge,
                 'total' => (float) $order->total,
                 'invoice_url' => $invoiceUrl,

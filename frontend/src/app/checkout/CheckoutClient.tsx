@@ -88,6 +88,7 @@ export default function CheckoutClient() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [delivery, setDelivery] = useState<DeliverySettings | null>(null);
+  const [vatPercentage, setVatPercentage] = useState<number | null>(null);
   const [deliveryLoaded, setDeliveryLoaded] = useState(false);
   const [deliveryArea, setDeliveryArea] = useState<"inside" | "outside">("inside");
   const [districtId, setDistrictId] = useState("");
@@ -109,6 +110,8 @@ export default function CheckoutClient() {
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (cancelled) return;
+        // VAT % o ekই settings theke ashe (Admin → Shop Setting).
+        setVatPercentage(toAmount(payload?.data?.vat_percentage));
         const raw = payload?.data?.delivery as Record<string, unknown> | undefined;
         if (!raw) return;
 
@@ -191,7 +194,11 @@ export default function CheckoutClient() {
         : selectedDistrict
           ? (selectedDistrict.charge ?? delivery.defaultCharge ?? 0)
           : (delivery.defaultCharge ?? 0);
-  const total = subtotal + deliveryCharge;
+  // VAT admin setting theke; backend order place korar somoy ek-i hisab kore.
+  const vatAmount = vatPercentage
+    ? Math.round(subtotal * vatPercentage) / 100
+    : 0;
+  const total = subtotal + vatAmount + deliveryCharge;
 
   const updateLines = (nextLines: CartLine[]) => {
     setLines(nextLines);
@@ -784,6 +791,12 @@ export default function CheckoutClient() {
                     Free delivery applied — your order is above{" "}
                     {formatMoney(delivery?.freeAbove ?? 0, priceSample)}.
                   </p>
+                )}
+                {vatAmount > 0 && (
+                  <div className="flex justify-between text-neutral-600">
+                    <span>VAT ({vatPercentage}%)</span>
+                    <span>{formatMoney(vatAmount, priceSample)}</span>
+                  </div>
                 )}
                 <div className="flex justify-between border-t border-neutral-100 pt-4 text-base font-bold">
                   <span>Total</span>

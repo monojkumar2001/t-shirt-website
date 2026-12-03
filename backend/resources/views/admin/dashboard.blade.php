@@ -10,25 +10,16 @@
             <div class="label">Total products</div>
             <strong>{{ $productCount }}</strong>
             <div class="delta delta-up">+ catalog ready</div>
-            <svg class="spark" viewBox="0 0 120 34" preserveAspectRatio="none">
-                <polyline fill="none" stroke="#4f8cff" stroke-width="2" points="0,28 20,22 40,24 60,12 80,16 100,8 120,10"/>
-            </svg>
         </div>
         <div class="stat">
             <div class="label">Categories</div>
             <strong>{{ $categoryCount }}</strong>
-            <div class="delta delta-up">Clothing · Caps · Shoes · Bags</div>
-            <svg class="spark" viewBox="0 0 120 34" preserveAspectRatio="none">
-                <polyline fill="none" stroke="#22c55e" stroke-width="2" points="0,20 20,18 40,22 60,14 80,16 100,12 120,9"/>
-            </svg>
+            <div class="delta delta-up">{{ $categoryNames ?: 'No categories yet' }}</div>
         </div>
         <div class="stat">
             <div class="label">In Vitrine</div>
             <strong>{{ $vitrineCount }}</strong>
             <div class="delta delta-up">Shown in 3D room</div>
-            <svg class="spark" viewBox="0 0 120 34" preserveAspectRatio="none">
-                <polyline fill="none" stroke="#f59e0b" stroke-width="2" points="0,26 20,24 40,18 60,20 80,12 100,14 120,8"/>
-            </svg>
         </div>
         <div class="stat">
             <div class="label">Active</div>
@@ -36,26 +27,28 @@
             <div class="delta {{ $activeCount >= $productCount ? 'delta-up' : 'delta-down' }}">
                 {{ $productCount > 0 ? round(($activeCount / max($productCount, 1)) * 100) : 0 }}% live
             </div>
-            <svg class="spark" viewBox="0 0 120 34" preserveAspectRatio="none">
-                <polyline fill="none" stroke="#ec4899" stroke-width="2" points="0,16 20,18 40,14 60,20 80,12 100,10 120,14"/>
-            </svg>
         </div>
     </div>
 
     <div class="dash-grid">
         <div class="card">
             <div class="card-title">
-                <h2>Order status</h2>
-                <span class="badge">Demo chart</span>
+                <h2>Orders — last 6 months</h2>
+                <span class="badge">{{ $totalOrders }} total</span>
             </div>
             <div class="chart-wrap">
                 <div class="bars">
-                    @foreach ([42, 68, 55, 88, 72, 96] as $i => $h)
-                        <div class="bar" style="height: {{ $h }}%;">
-                            <span>{{ ['Jan','Feb','Mar','Apr','May','Jun'][$i] }}</span>
+                    @foreach ($monthlyOrders as $month)
+                        <div class="bar" style="height: {{ $month['count'] > 0 ? max(8, round($month['count'] / $maxMonthly * 100)) : 4 }}%;"
+                             title="{{ $month['count'] }} orders in {{ $month['label'] }}">
+                            <b style="position:absolute;left:50%;top:-1.3rem;transform:translateX(-50%);font-size:.75rem;color:#17233b;">{{ $month['count'] }}</b>
+                            <span>{{ $month['label'] }}</span>
                         </div>
                     @endforeach
                 </div>
+                @if ($totalOrders === 0)
+                    <p class="help" style="margin-top:1.8rem;">No orders yet — this chart fills in as orders come in.</p>
+                @endif
             </div>
         </div>
 
@@ -64,14 +57,29 @@
                 <h2>Catalog mix</h2>
                 <span class="badge">By category</span>
             </div>
-            <div class="donut-wrap">
-                <div class="donut" aria-hidden="true"></div>
-                <div class="legend">
-                    <div class="legend-item"><span><i class="swatch" style="background:#22c55e"></i>Clothing</span><strong>{{ $recentProducts->where('category.slug', 'clothing')->count() ?: '—' }}</strong></div>
-                    <div class="legend-item"><span><i class="swatch" style="background:#4f8cff"></i>Caps / Shoes</span><strong>{{ $categoryCount }}</strong></div>
-                    <div class="legend-item"><span><i class="swatch" style="background:#ef4444"></i>Bags</span><strong>{{ $vitrineCount }}</strong></div>
+            @if (collect($categoryMix)->sum('count') > 0)
+                @php
+                    $segments = [];
+                    $cursor = 0.0;
+                    foreach ($categoryMix as $slice) {
+                        if ($slice['count'] <= 0) {
+                            continue;
+                        }
+                        $segments[] = $slice['color'].' '.$cursor.'% '.($cursor + $slice['percent']).'%';
+                        $cursor += $slice['percent'];
+                    }
+                @endphp
+                <div class="donut-wrap">
+                    <div class="donut" aria-hidden="true" style="background: conic-gradient({{ implode(', ', $segments) }});"></div>
+                    <div class="legend">
+                        @foreach ($categoryMix as $slice)
+                            <div class="legend-item"><span><i class="swatch" style="background:{{ $slice['color'] }}"></i>{{ $slice['name'] }}</span><strong>{{ $slice['count'] }} · {{ rtrim(rtrim(number_format($slice['percent'], 1), '0'), '.') }}%</strong></div>
+                        @endforeach
+                    </div>
                 </div>
-            </div>
+            @else
+                <div class="empty">No products yet — add products to see the catalog mix.</div>
+            @endif
         </div>
     </div>
 

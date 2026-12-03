@@ -68,6 +68,32 @@ class DeliverySetting extends Model
         ]);
     }
 
+    /** VAT rate (%) from Admin → Shop Setting; 0 when the admin left it empty. */
+    public function vatRate(): float
+    {
+        return max(0.0, (float) ($this->vat_percentage ?? 0));
+    }
+
+    /** VAT amount for a taxable (after-discount) subtotal. */
+    public function vatAmountFor(float $taxableAmount): float
+    {
+        return round(max(0.0, $taxableAmount) * $this->vatRate() / 100, 2);
+    }
+
+    /**
+     * Whether this product can still be ordered under the admin's
+     * "Maintain Stock" toggle: stock tracking off = always orderable;
+     * on = the product-level stock_quantity must cover the quantity.
+     */
+    public function stockAllows(Product $product, int $quantity = 1): bool
+    {
+        if (! $this->maintain_stock) {
+            return true;
+        }
+
+        return (int) ($product->stock_quantity ?? 0) >= $quantity;
+    }
+
     /** True when a regular-delivery order subtotal qualifies for free delivery. */
     public function qualifiesForFreeDelivery(float $subtotal): bool
     {

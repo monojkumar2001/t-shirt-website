@@ -21,6 +21,8 @@ class Order extends Model
         'delivery_area',
         'subtotal',
         'discount',
+        'vat',
+        'vat_rate',
         'delivery_charge',
         'total',
         'internal_note',
@@ -31,6 +33,8 @@ class Order extends Model
         return [
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
+            'vat' => 'decimal:2',
+            'vat_rate' => 'decimal:2',
             'delivery_charge' => 'decimal:2',
             'total' => 'decimal:2',
         ];

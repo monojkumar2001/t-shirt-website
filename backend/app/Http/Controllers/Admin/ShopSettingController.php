@@ -10,10 +10,8 @@ use App\Models\District;
 use App\Models\State;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Throwable;
 
 class ShopSettingController extends Controller
 {
@@ -189,39 +187,30 @@ class ShopSettingController extends Controller
     /** Send a test message through the saved Telegram bot (Bot API sendMessage). */
     private function sendTelegramTestMessage(DeliverySetting $setting): RedirectResponse
     {
-        $token = trim((string) ($setting->telegram_bot_token ?? ''));
-        $chatId = trim((string) ($setting->telegram_chat_id ?? ''));
+        $notifier = app(TelegramNotifier::class);
 
-        if ($token === '' || $chatId === '') {
+        if (! $notifier->isConfigured($setting)) {
             return redirect()
                 ->route('admin.settings.shop-setting')
                 ->with('error', 'Save your Telegram bot token and Chat ID first, then send a test message.');
         }
 
-        try {
-            $response = Http::timeout(15)->post("https://api.telegram.org/bot{$token}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => '✅ VibesVeste Telegram Order Alert connected. You will get a message here whenever a new order is placed.',
-            ]);
+        $result = $notifier->send(
+            $setting,
+            '✅ VibesVeste Telegram Order Alert connected. You will get a message here whenever a new order is placed.'
+        );
 
-            if ($response->successful() && $response->json('ok') === true) {
-                $setting->update(['telegram_last_connected_at' => now()]);
-
-                return redirect()
-                    ->route('admin.settings.shop-setting')
-                    ->with('status', 'Telegram test message sent. Check your Telegram!');
-            }
-
-            $description = (string) ($response->json('description') ?? 'Telegram rejected the message.');
+        if ($result['ok']) {
+            $setting->update(['telegram_last_connected_at' => now()]);
 
             return redirect()
                 ->route('admin.settings.shop-setting')
-                ->with('error', 'Telegram test failed: '.$description);
-        } catch (Throwable) {
-            return redirect()
-                ->route('admin.settings.shop-setting')
-                ->with('error', 'Telegram test failed: could not reach Telegram. Check the server internet connection.');
+                ->with('status', 'Telegram test message sent. Check your Telegram!');
         }
+
+        return redirect()
+            ->route('admin.settings.shop-setting')
+            ->with('error', 'Telegram test failed: '.$result['description']);
     }
 
     private function countries()

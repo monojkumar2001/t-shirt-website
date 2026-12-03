@@ -44,6 +44,22 @@ class ShopSettingController extends Controller
             'data' => [
                 'site_url' => $setting->resolvedSiteUrl(),
                 'sitemap_url' => $setting->resolvedSitemapUrl(),
+                // Public shop identity from Admin → Shop Setting → Shop
+                // Information, used by the llms.txt / catalog feeds (and any
+                // other public surface) so the shop name is never hard-coded.
+                'shop' => [
+                    'name' => filled($setting->business_name) ? $setting->business_name : 'VibesVeste',
+                    'email' => $setting->shop_email,
+                    'phone' => $setting->shop_phone,
+                    'country' => $setting->shop_country,
+                    'address' => $setting->shop_address,
+                    'bio' => $setting->shop_bio,
+                ],
+                // Shop Settings toggles the storefront applies: VAT on
+                // checkout totals, stock tracking, "X sold" display.
+                'vat_percentage' => $setting->vatRate() > 0 ? $setting->vatRate() : null,
+                'maintain_stock' => (bool) $setting->maintain_stock,
+                'show_sold_count' => (bool) $setting->show_sold_count,
                 'delivery' => [
                     'mode' => $setting->mode,
                     'inside_charge' => $setting->inside_charge !== null ? (float) $setting->inside_charge : null,

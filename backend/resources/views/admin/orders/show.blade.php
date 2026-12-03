@@ -139,6 +139,9 @@
                     <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Subtotal</span><strong>{{ \App\Models\Order::formatRupees($order->subtotal) }}</strong></div>
                     <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">After discount</span><strong>{{ \App\Models\Order::formatRupees((float) $order->subtotal - (float) $order->discount) }}</strong></div>
                     <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Delivery</span><strong>{{ \App\Models\Order::formatRupees($order->delivery_charge) }}</strong></div>
+                    @if ((float) ($order->vat ?? 0) > 0)
+                        <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">VAT{{ $order->vat_rate ? ' (' . rtrim(rtrim(number_format((float) $order->vat_rate, 2), '0'), '.') . '%)' : '' }}</span><strong>{{ \App\Models\Order::formatRupees($order->vat) }}</strong></div>
+                    @endif
                     @if ((float) $order->discount > 0)
                         <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Discount</span><strong style="color:#dc2626;">−{{ \App\Models\Order::formatRupees($order->discount) }}</strong></div>
                     @endif

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliverySetting;
 use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
@@ -44,7 +45,12 @@ class VitrineController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $items = $products->map(function (Product $product) {
+        $shopSetting = DeliverySetting::current();
+
+        $items = $products->map(function (Product $product) use ($shopSetting) {
+            // "Maintain Stock" (Shop Setting): no stock left = sold out in
+            // the room, whatever the variant flags say.
+            $inStock = ! $shopSetting->maintain_stock || (int) ($product->stock_quantity ?? 0) > 0;
             $price = $product->formattedPrice();
             // Old (compare-at) price shown struck through next to the selling
             // price — only when admin set one higher than the selling price.
@@ -60,11 +66,11 @@ class VitrineController extends Controller
             // Admin has no per-variant pricing: the product's selling price is
             // the single source of truth (orders charge it too), so a stale
             // variant price_cents (e.g. from seeding) must never override it.
-            $realVariants = $product->variants->map(function ($variant) use ($price, $was) {
+            $realVariants = $product->variants->map(function ($variant) use ($price, $was, $inStock) {
                 return [
                     'id' => $variant->id,
                     'options' => $variant->options,
-                    'available' => $variant->available,
+                    'available' => $variant->available && $inStock,
                     'price' => $price,
                     'was' => $was,
                     'min' => 1,
@@ -146,7 +152,7 @@ class VitrineController extends Controller
                         $variants->push([
                             'id' => $matching ? ($matching->id * 1000) + $comboIndex : ($product->id * 1000) + $comboIndex,
                             'options' => $comboOptions,
-                            'available' => $matching ? (bool) $matching->available : true,
+                            'available' => ($matching ? (bool) $matching->available : true) && $inStock,
                             'price' => $price,
                             'was' => $was,
                             'min' => 1,
@@ -186,8 +192,8 @@ class VitrineController extends Controller
                         'name' => $color->name,
                         'slug' => $color->slug,
                         'hex_code' => $color->hex_code,
-                    ])->values(),
-                    'sizes' => collect($sizeNames)->map(fn ($name) => ['name' => $name])->values(),
+                    ])->values()->all(),
+                    'sizes' => collect($sizeNames)->map(fn ($name) => ['name' => $name])->values()->all(),
                     'options' => $options,
                     'values' => $values,
                     'swatches' => $swatches,
@@ -209,11 +215,14 @@ class VitrineController extends Controller
                             'alt' => $product->title,
                         ]],
                     'description' => $product->description,
+                    // "X sold" display — only sent when the admin enabled
+                    // "Show Sold Count" in Shop Setting.
+                    'sold_count' => $shopSetting->show_sold_count ? (int) ($product->sold_count ?? 0) : null,
                     'single' => false,
                     'plans' => [],
                     'needsPlan' => false,
                     'selected' => $selected,
-                    'variants' => $variants,
+                    'variants' => collect($variants)->values()->all(),
                 ],
             ];
         })->values();
@@ -224,7 +233,9 @@ class VitrineController extends Controller
             'brand' => config('app.name', 'vibesveste'),
             'slogan' => 'Made to be worn · since 2026',
             'theme' => $theme,
-            'items' => $items,
+            // Plain arrays only: the payload is cached via serialize(), and
+            // Collection objects come back as __PHP_Incomplete_Class.
+            'items' => $items->values()->all(),
         ];
     }
 }

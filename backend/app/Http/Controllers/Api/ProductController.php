@@ -3,19 +3,34 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliverySetting;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        // ?detailed=1 returns description/details/SEO per product in one
+        // call (used by the llms-full.txt and facebook-catalog feeds, so
+        // they don't need one request per product).
+        $detailed = $request->boolean('detailed');
+
         $products = Product::query()
-            ->with(['category', 'brand', 'colors', 'sizes'])
+            ->with([
+                'category',
+                'brand',
+                'colors',
+                'sizes',
+                'variants',
+                'details' => fn ($query) => $query->orderBy('sort_order'),
+                'images' => fn ($query) => $query->orderBy('sort_order'),
+            ])
             ->where('is_active', true)
             ->orderBy('sort_order')
             ->get()
-            ->map(fn (Product $p) => $this->transform($p));
+            ->map(fn (Product $p) => $this->transform($p, $detailed));
 
         return response()->json(['data' => $products]);
     }
@@ -70,6 +85,12 @@ class ProductController extends Controller
             'old_price_cents' => $product->old_price_cents,
             'stock_quantity' => $product->stock_quantity,
             'sold_count' => $product->sold_count,
+            // Same rule as the storefront: any available variant = in
+            // stock — and with "Maintain Stock" on, an empty stockroom
+            // means sold out even if variants are flagged available.
+            'in_stock' => ($product->variants->isEmpty()
+                || $product->variants->contains('available', true))
+                && DeliverySetting::current()->stockAllows($product),
             'currency' => $product->currency,
             'cutout' => str_starts_with((string) $product->cutout_path, '/')
                 ? $product->cutout_path
