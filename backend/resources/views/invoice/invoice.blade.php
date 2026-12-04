@@ -573,8 +573,8 @@ Reset default styling for dialogs.
 $totalPrice = floatval($order->total_price); // মূল দাম
 $discount = floatval($order->discount_price ?? 0);
 $afterDiscount = $totalPrice - $discount;
-$vatTax = floatval($shop->vat_tax ?? 0);
-$vatAmount = ($afterDiscount * $vatTax) / 100;
+// VAT stored on the order when it was placed (rate may change later).
+$vatAmount = floatval($order->vat_amount ?? 0);
 $deliveryCharge = floatval($order->delivery_charge ?? 0);
 $grandTotal = $afterDiscount + $vatAmount + $deliveryCharge;
 $advancePayment = floatval($order->pay_amount ?? 0);
@@ -591,7 +591,7 @@ $totalDue = $grandTotal - $advancePayment;
                         <td class="w-full align-top">
                             <div>
                                 <img src="{{ $shop->logo }}"
-                                    style="max-width: 140px; max-height: 56px; width: auto; height: auto;" alt="VibesVeste">
+                                    style="max-width: 140px; max-height: 56px; width: auto; height: auto;" alt="{{ $shop->name }}">
                             </div>
                         </td>
 
@@ -645,9 +645,15 @@ $totalDue = $grandTotal - $advancePayment;
                             <div class="text-sm text-neutral-600">
                                 <p class="font-bold">Shop Info</p>
                                 <p>Name: {{ $shop->name }}</p>
-                                <p>Email: {{ $shop->email }}</p>
-                                <p>Phone: {{ $shop->number }}</p>
-                                <p>Address: {{ $shop->address }}, India</p>
+                                @if (! empty($shop->email))
+                                    <p>Email: {{ $shop->email }}</p>
+                                @endif
+                                @if (! empty($shop->number))
+                                    <p>Phone: {{ $shop->number }}</p>
+                                @endif
+                                @if (! empty($shop->address) || ! empty($shop->country))
+                                    <p>Address: {{ collect([$shop->address, $shop->country])->filter()->join(', ') }}</p>
+                                @endif
                             </div>
                         </td>
                     </tr>
@@ -691,10 +697,10 @@ $totalDue = $grandTotal - $advancePayment;
                             <td class="border-b py-3 pl-2 text-center"> {{ $item->warranty }}</td>
                             <td style="font-family: 'Arial', sans-serif; font-size: 14px;"
                                 class="border-b py-3 pl-2 text-right">
-                                {{ number_format($item->price, 2) }}
+                                {{ $shop->currency_symbol }} {{ number_format($item->price, 2) }}
                             </td>
                             <td class="border-b py-3 pl-2 pr-3 text-right">
-                                {{ number_format($item->quantity * $item->price, 2) }}</td>
+                                {{ $shop->currency_symbol }} {{ number_format($item->quantity * $item->price, 2) }}</td>
                         </tr>
                     @endforeach
 
@@ -715,9 +721,8 @@ $totalDue = $grandTotal - $advancePayment;
                                                         </td>
                                                         <td class="border-b p-3 text-right">
                                                             <div class="whitespace-nowrap font-bold text-main"
-                                                             {{ $shop->country == 1 ? '৳' : '$' }}
                                                                 style="color: #fe6a49">
-                                                               {{ number_format($totalPrice, 2) }}
+                                                               {{ $shop->currency_symbol }} {{ number_format($totalPrice, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -731,7 +736,7 @@ $totalDue = $grandTotal - $advancePayment;
                                                             <div class="whitespace-nowrap font-bold text-main"
                                                                 style="color: #fe6a49">
 
-                                                              {{ number_format($discount, 2) }}
+                                                              {{ $shop->currency_symbol }} {{ number_format($discount, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -745,7 +750,7 @@ $totalDue = $grandTotal - $advancePayment;
                                                             <div class="whitespace-nowrap font-bold text-main"
                                                                 style="color: #fe6a49">
 
-                                                               {{ number_format($afterDiscount, 2) }}
+                                                               {{ $shop->currency_symbol }} {{ number_format($afterDiscount, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -760,20 +765,20 @@ $totalDue = $grandTotal - $advancePayment;
                                                             <div class="whitespace-nowrap font-bold text-main"
                                                                 style="color: #fe6a49">
 
-                                                               {{ number_format($deliveryCharge, 2) }}
+                                                               {{ $shop->currency_symbol }} {{ number_format($deliveryCharge, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
                                                     <tr>
                                                         <td class=" border-b p-3">
                                                             <div class="whitespace-nowrap font-bold text-slate-400">
-                                                                VAT/TAX:
+                                                                VAT/TAX{{ ($order->vat_rate ?? 0) > 0 ? ' (' . rtrim(rtrim(number_format((float) $order->vat_rate, 2), '0'), '.') . '%)' : '' }}:
                                                             </div>
                                                         </td>
                                                         <td class="border-b p-3 text-right">
                                                             <div class="whitespace-nowrap font-bold text-main"
                                                                 style="color: #fe6a49">
-{{ number_format($vatAmount, 2) }}
+{{ $shop->currency_symbol }} {{ number_format($vatAmount, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -787,7 +792,7 @@ $totalDue = $grandTotal - $advancePayment;
                                                             <div class="whitespace-nowrap font-bold text-main"
                                                                 style="color: #fe6a49">
 
-                                                               {{ number_format($advancePayment, 2) }}
+                                                               {{ $shop->currency_symbol }} {{ number_format($advancePayment, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -800,7 +805,7 @@ $totalDue = $grandTotal - $advancePayment;
                                                         <td style="background-color: #fe6a49"
                                                             class="bg-main p-3 text-right">
                                                             <div class="whitespace-nowrap font-bold text-white">
-                                                               {{ number_format($totalDue, 2) }}
+                                                               {{ $shop->currency_symbol }} {{ number_format($totalDue, 2) }}
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -831,11 +836,15 @@ $totalDue = $grandTotal - $advancePayment;
         </div>
 
         <footer class="fixed bottom-0 left-0 bg-slate-100 w-full text-neutral-600 text-center text-xs py-3">
-            <a href="http:s//vibesveste.com" target="_blank" rel="noopener noreferrer">VibesVeste</a>
-            <span class="text-slate-300 px-2">|</span>
-            info@vibesveste.com
-            <span class="text-slate-300 px-2">|</span>
-            +91 00000 00000
+            <a href="{{ $shop->site_url }}" target="_blank" rel="noopener noreferrer">{{ $shop->name }}</a>
+            @if (! empty($shop->email))
+                <span class="text-slate-300 px-2">|</span>
+                {{ $shop->email }}
+            @endif
+            @if (! empty($shop->number))
+                <span class="text-slate-300 px-2">|</span>
+                {{ $shop->number }}
+            @endif
         </footer>
     </div>
     </div>

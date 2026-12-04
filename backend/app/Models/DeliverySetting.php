@@ -68,6 +68,76 @@ class DeliverySetting extends Model
         ]);
     }
 
+    /** VAT rate (%) from Admin → Shop Setting; 0 when the admin left it empty. */
+    public function vatRate(): float
+    {
+        return max(0.0, (float) ($this->vat_percentage ?? 0));
+    }
+
+    /** VAT amount for a taxable (after-discount) subtotal. */
+    public function vatAmountFor(float $taxableAmount): float
+    {
+        return round(max(0.0, $taxableAmount) * $this->vatRate() / 100, 2);
+    }
+
+    /**
+     * Whether this product can still be ordered under the admin's
+     * "Maintain Stock" toggle: stock tracking off = always orderable;
+     * on = the product-level stock_quantity must cover the quantity.
+     */
+    public function stockAllows(Product $product, int $quantity = 1): bool
+    {
+        if (! $this->maintain_stock) {
+            return true;
+        }
+
+        return (int) ($product->stock_quantity ?? 0) >= $quantity;
+    }
+
+    /** True when a regular-delivery order subtotal qualifies for free delivery. */
+    public function qualifiesForFreeDelivery(float $subtotal): bool
+    {
+        return $this->mode === 'regular'
+            && $this->free_above !== null
+            && (float) $this->free_above > 0
+            && $subtotal >= (float) $this->free_above;
+    }
+
+    /**
+     * The one delivery-charge calculation used by the storefront checkout,
+     * so the charge the customer sees and the charge stored on the order
+     * always come from these admin settings — never from the browser.
+     */
+    public function deliveryChargeFor(float $subtotal, ?string $deliveryArea = null, ?int $districtId = null): float
+    {
+        if ($this->mode === 'free') {
+            return 0.0;
+        }
+
+        if ($this->mode === 'specific') {
+            if ($districtId) {
+                $charge = DeliveryDistrictCharge::query()
+                    ->where('district_id', $districtId)
+                    ->value('charge');
+
+                if ($charge !== null) {
+                    return round((float) $charge, 2);
+                }
+            }
+
+            return round((float) ($this->default_charge ?? 0), 2);
+        }
+
+        // Regular delivery: inside / outside Kolkata.
+        if ($this->qualifiesForFreeDelivery($subtotal)) {
+            return 0.0;
+        }
+
+        return round((float) ($deliveryArea === 'outside'
+            ? ($this->outside_charge ?? 0)
+            : ($this->inside_charge ?? 0)), 2);
+    }
+
     /** Storefront (Next.js) public URL, e.g. https://kenarooz.com — set via FRONTEND_URL. */
     public static function defaultSiteUrl(): string
     {

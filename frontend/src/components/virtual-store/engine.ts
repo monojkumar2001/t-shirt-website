@@ -361,11 +361,15 @@ export function registerVirtualStore(apiBase) {
       const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
       this.loadPic = (url, done) => loader.load(url.startsWith('//') ? location.protocol + url : url, (bmp) => { const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; renderer.initTexture(t); done(t); });
       let pending = this.items.length;
-      const done = () => { if (--pending <= 0) { this.classList.add('is-ready'); this.kick(); } };
+      // Prothom texture elেই room dekhাও — sob 48-ta chobir jonno opekkha
+      // korle first paint onek deri hoy. Baki piece texture ele pop-in hobe,
+      // totokkhon mesh lukano thake (khali texture-e kalo box dekhabe na).
+      const done = () => { this.classList.add('is-ready'); if (--pending <= 0) this.kick && this.kick(); };
       const maxH = Math.max(...clothes.map((i) => this.items[i].px[1]), 1);
       this.pieces = this.items.map((it, i) => {
         const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8;
-        loader.load(it.image.startsWith('//') ? location.protocol + it.image : it.image, (bmp) => { tex.image = bmp; tex.needsUpdate = true; renderer.initTexture(tex); done(); }, undefined, done);
+        let piece = null;
+        loader.load(it.image.startsWith('//') ? location.protocol + it.image : it.image, (bmp) => { tex.image = bmp; tex.needsUpdate = true; renderer.initTexture(tex); if (piece) { piece.mesh.visible = true; piece.sh.visible = !(piece.sit || it.cat === 'caps'); } done(); }, undefined, done);
         const [pw, ph] = it.px;
         let h, base = new THREE.Vector3(), face = 0, hang = false; // face: the way the picture looks (radians about y)
         if (it.cat === 'clothing') {
@@ -385,7 +389,9 @@ export function registerVirtualStore(apiBase) {
         const holder = new THREE.Group(); holder.position.copy(base); holder.rotation.y = face; holder.add(mesh); scene.add(holder);
         mesh.scale.set(w, h, 1); mesh.position.y = hang ? -h / 2 : 0;
         const sh = shade(w * 1.25, h * 1.05, hang ? 0.16 : 0.12); sh.position.set(0.05, hang ? -h / 2 - 0.03 : -0.02, -0.03); holder.add(sh);
-        return { i, it, holder, mesh, mat, sh, w, h, base: base.clone(), face, hang, label: slots[i] && slots[i].label, sit: !!slots[i], lo: 1, s: 1, z: 0, op: 1, off: 0, sw: 0, swV: 0 };
+        mesh.visible = false; sh.visible = false;
+        piece = { i, it, holder, mesh, mat, sh, w, h, base: base.clone(), face, hang, label: slots[i] && slots[i].label, sit: !!slots[i], lo: 1, s: 1, z: 0, op: 1, off: 0, sw: 0, swV: 0 };
+        return piece;
       });
       this.lists = { clothing: clothes, caps, bags, shoes };
       this.railHalf = ((clothes.length - 1) * RAIL.gap) / 2;
@@ -510,7 +516,7 @@ export function registerVirtualStore(apiBase) {
       const pick = (e) => {
         const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         ray.setFromCamera(ndc, camera);
-        const hit = ray.intersectObjects(this.pieces.filter((p) => p.op > 0.5).map((p) => p.mesh))[0];
+        const hit = ray.intersectObjects(this.pieces.filter((p) => p.op > 0.5 && p.mesh.visible).map((p) => p.mesh))[0];
         return hit ? this.pieces.find((p) => p.mesh === hit.object).i : -1;
       };
       st.hover = -1;
@@ -627,12 +633,13 @@ export function registerVirtualStore(apiBase) {
       this.detailOpen = true;
       $('[data-d-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       $('[data-d-name]').textContent = it.title;
+      { const kindEl = $('[data-d-kind]'); const kind = String(it.kind || p.kind || '').trim(); kindEl.textContent = kind; kindEl.hidden = !kind; }
       { const brandEl = $('[data-d-brand]'); const brandName = (p.brand && (p.brand.name || p.brand)) || it.brand || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
       this.setDescription($('[data-d-desc]'), p.description, `${it.title} — part of the ${(it.category_name || this.catWord[it.cat] || '')} collection. Pick your size below and add it to your cart without leaving the store.`);
       const v = this.variant(i);
       $('[data-d-price]').textContent = v ? v.price : p.price;
       const was = $('[data-d-was]'); was.textContent = v && v.was ? v.was : ''; was.hidden = !(v && v.was);
-      $('[data-d-stock]').textContent = p.variants.some((x) => x.available) ? 'In stock' : 'Sold out';
+      $('[data-d-stock]').textContent = (p.variants.some((x) => x.available) ? 'In stock' : 'Sold out') + (p.sold_count > 0 ? ` · ${p.sold_count} sold` : '');
       const img = $('[data-d-img]'), main = (p.images && p.images[0] && (p.images[0].src || p.images[0].thumb)) || it.image;
       img.src = main; img.alt = it.title;
       img.onerror = () => { if (it.image && img.getAttribute('src') !== it.image) img.src = it.image; };
@@ -664,7 +671,7 @@ export function registerVirtualStore(apiBase) {
             this.paintVariant(i);
             container.querySelectorAll('button').forEach((x) => x.classList.toggle('is-on', x === b));
             const nv = this.variant(i);
-            if (nv) $('[data-d-price]').textContent = nv.price;
+            if (nv) { $('[data-d-price]').textContent = nv.price; const dWas = $('[data-d-was]'); dWas.textContent = nv.was ? nv.was : ''; dWas.hidden = !nv.was; }
             const addBtn = $('[data-d-add]');
             if (addBtn && nv) addBtn.disabled = !nv.available;
           });
@@ -786,6 +793,7 @@ export function registerVirtualStore(apiBase) {
       $('[data-p-cat]').textContent = it.category_name || this.catWord[it.cat] || '';
       { const list = this.lists[it.cat] || [i]; $('[data-p-count]').textContent = `${list.indexOf(i) + 1} / ${list.length}`; $('[data-pager]').hidden = list.length < 2; }
       $('[data-p-name]').textContent = it.title;
+      { const kindEl = $('[data-p-kind]'); const kind = String(it.kind || (p && p.kind) || '').trim(); kindEl.textContent = kind; kindEl.hidden = !kind; }
       { const brandEl = $('[data-p-brand]'); const brandName = p && ((p.brand && (p.brand.name || p.brand)) || it.brand) || ''; brandEl.textContent = brandName ? 'Brand · ' + brandName : ''; brandEl.hidden = !brandName; }
       const more = $('[data-p-link]'); more.hidden = !(p && p.url); if (p && p.url) more.href = p.url;
       const gal = $('[data-p-gal]'); gal.textContent = '';
@@ -1092,7 +1100,9 @@ export function registerVirtualStore(apiBase) {
         const pic = document.createElement('span');
         pic.className = 'vs-card-pic';
         const im = document.createElement('img');
-        im.src = it.thumb || it.image;
+        // Fallback grid (is-flat) active na hole chobi load koro na — 3D room
+        // eki chobi texture hishebe anbe, duplicate download sudhu slow kore.
+        if (el.classList.contains('is-flat')) im.src = it.thumb || it.image; else im.dataset.src = it.thumb || it.image;
         im.alt = it.title;
         im.loading = 'lazy';
         im.width = 480;

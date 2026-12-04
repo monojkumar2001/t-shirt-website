@@ -81,6 +81,24 @@ class Product extends Model
         return $this->hasMany(ProductImage::class);
     }
 
+    /**
+     * Record units sold by a new order: sold_count always goes up (it
+     * powers the "X sold" storefront display); stock_quantity only goes
+     * down when the admin enabled "Maintain Stock" in Shop Setting.
+     */
+    public function recordSale(int $quantity, bool $maintainStock): void
+    {
+        if ($quantity <= 0) {
+            return;
+        }
+
+        $this->increment('sold_count', $quantity);
+
+        if ($maintainStock) {
+            $this->decrement('stock_quantity', $quantity);
+        }
+    }
+
     public function formattedPrice(): string
     {
         return self::formatMoney($this->price_cents);

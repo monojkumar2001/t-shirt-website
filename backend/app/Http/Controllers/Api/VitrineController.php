@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliverySetting;
 use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 
 class VitrineController extends Controller
 {
@@ -15,6 +17,19 @@ class VitrineController extends Controller
      * own backend data, so the storefront panel stays fully dynamic.
      */
     public function __invoke(): JsonResponse
+    {
+        // This payload is read on every storefront visit but only changes
+        // when catalog/theme data changes; those models forget this key on
+        // save/delete (see AppServiceProvider), so prices never go stale.
+        $payload = Cache::rememberForever('vitrine.payload', fn (): array => $this->buildPayload());
+
+        return response()->json($payload);
+    }
+
+    /**
+     * @return array{brand: string, slogan: string, theme: array<string, mixed>, items: mixed}
+     */
+    private function buildPayload(): array
     {
         $products = Product::query()
             ->with([
@@ -30,23 +45,34 @@ class VitrineController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $items = $products->map(function (Product $product) {
+        $shopSetting = DeliverySetting::current();
+
+        $items = $products->map(function (Product $product) use ($shopSetting) {
+            // "Maintain Stock" (Shop Setting): no stock left = sold out in
+            // the room, whatever the variant flags say.
+            $inStock = ! $shopSetting->maintain_stock || (int) ($product->stock_quantity ?? 0) > 0;
             $price = $product->formattedPrice();
+            // Old (compare-at) price shown struck through next to the selling
+            // price — only when admin set one higher than the selling price.
+            $was = $product->old_price_cents !== null && $product->old_price_cents > $product->price_cents
+                ? (string) $product->formattedOldPrice()
+                : '';
             // Relative /cutouts/... so the Next.js storefront can load textures same-origin (WebGL needs CORS otherwise).
             $imageUrl = str_starts_with((string) $product->cutout_path, '/')
                 ? $product->cutout_path
                 : '/'.ltrim((string) $product->cutout_path, '/');
             $firstVariant = $product->variants->first();
 
-            $realVariants = $product->variants->map(function ($variant) use ($price) {
+            // Admin has no per-variant pricing: the product's selling price is
+            // the single source of truth (orders charge it too), so a stale
+            // variant price_cents (e.g. from seeding) must never override it.
+            $realVariants = $product->variants->map(function ($variant) use ($price, $was, $inStock) {
                 return [
                     'id' => $variant->id,
                     'options' => $variant->options,
-                    'available' => $variant->available,
-                    'price' => $variant->price_cents
-                        ? Product::formatMoney($variant->price_cents)
-                        : $price,
-                    'was' => '',
+                    'available' => $variant->available && $inStock,
+                    'price' => $price,
+                    'was' => $was,
                     'min' => 1,
                     'step' => 1,
                     'max' => 0,
@@ -126,11 +152,9 @@ class VitrineController extends Controller
                         $variants->push([
                             'id' => $matching ? ($matching->id * 1000) + $comboIndex : ($product->id * 1000) + $comboIndex,
                             'options' => $comboOptions,
-                            'available' => $matching ? (bool) $matching->available : true,
-                            'price' => $matching && $matching->price_cents
-                                ? Product::formatMoney($matching->price_cents)
-                                : $price,
-                            'was' => '',
+                            'available' => ($matching ? (bool) $matching->available : true) && $inStock,
+                            'price' => $price,
+                            'was' => $was,
                             'min' => 1,
                             'step' => 1,
                             'max' => 0,
@@ -157,6 +181,7 @@ class VitrineController extends Controller
                     'id' => $product->id,
                     'url' => '/products/'.$product->slug,
                     'price' => $price,
+                    'was' => $was,
                     'brand' => $product->brand ? [
                         'id' => $product->brand->id,
                         'name' => $product->brand->name,
@@ -167,8 +192,8 @@ class VitrineController extends Controller
                         'name' => $color->name,
                         'slug' => $color->slug,
                         'hex_code' => $color->hex_code,
-                    ])->values(),
-                    'sizes' => collect($sizeNames)->map(fn ($name) => ['name' => $name])->values(),
+                    ])->values()->all(),
+                    'sizes' => collect($sizeNames)->map(fn ($name) => ['name' => $name])->values()->all(),
                     'options' => $options,
                     'values' => $values,
                     'swatches' => $swatches,
@@ -190,22 +215,27 @@ class VitrineController extends Controller
                             'alt' => $product->title,
                         ]],
                     'description' => $product->description,
+                    // "X sold" display — only sent when the admin enabled
+                    // "Show Sold Count" in Shop Setting.
+                    'sold_count' => $shopSetting->show_sold_count ? (int) ($product->sold_count ?? 0) : null,
                     'single' => false,
                     'plans' => [],
                     'needsPlan' => false,
                     'selected' => $selected,
-                    'variants' => $variants,
+                    'variants' => collect($variants)->values()->all(),
                 ],
             ];
         })->values();
 
         $theme = Setting::theme();
 
-        return response()->json([
+        return [
             'brand' => config('app.name', 'vibesveste'),
             'slogan' => 'Made to be worn · since 2026',
             'theme' => $theme,
-            'items' => $items,
-        ]);
+            // Plain arrays only: the payload is cached via serialize(), and
+            // Collection objects come back as __PHP_Incomplete_Class.
+            'items' => $items->values()->all(),
+        ];
     }
 }

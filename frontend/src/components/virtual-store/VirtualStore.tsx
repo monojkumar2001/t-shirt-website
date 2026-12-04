@@ -86,7 +86,10 @@ function setupFallback(el: HTMLElement) {
       const pic = document.createElement("span");
       pic.className = "vs-card-pic";
       const im = document.createElement("img");
-      im.src = it.thumb || it.image;
+      // Grid sudhu fallback (is-flat) holei lage — 3D room cholle ei chobi
+      // load kore labh nei, room eki chobi texture hishebe abar anbe.
+      if (el.classList.contains("is-flat")) im.src = it.thumb || it.image;
+      else im.dataset.src = it.thumb || it.image;
       im.onerror = () => {
         im.style.display = "none";
       };
@@ -108,6 +111,18 @@ function setupFallback(el: HTMLElement) {
       grid.appendChild(a);
     }
   });
+
+  // Fallback grid active holei kebol tar chobi load koro
+  if (grid && !el.classList.contains("is-flat")) {
+    const mo = new MutationObserver(() => {
+      if (!el.classList.contains("is-flat")) return;
+      mo.disconnect();
+      grid.querySelectorAll<HTMLImageElement>("img[data-src]").forEach((im) => {
+        im.src = im.dataset.src || "";
+      });
+    });
+    mo.observe(el, { attributes: true, attributeFilter: ["class"] });
+  }
 
   let gl: RenderingContext | null = null;
   try {
@@ -264,6 +279,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             <div className="vs-pi">
               <p className="vs-cat" data-p-cat />
               <h2 className="vs-name" data-p-name />
+              <p className="vs-kind" data-p-kind hidden />
               <p className="vs-price">
                 <span data-p-price />
                 <s data-p-was hidden />
@@ -375,6 +391,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
               <div className="vs-detail-info">
                 <p className="vs-cat" data-d-cat />
                 <h2 className="vs-detail-name" data-d-name />
+                <p className="vs-kind" data-d-kind hidden />
                 <p className="vs-price vs-detail-price">
                   <span data-d-price />
                   <s data-d-was hidden />

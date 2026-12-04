@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeliverySetting;
+use App\Models\District;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\TelegramNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -17,7 +21,7 @@ class OrderController extends Controller
      * same orders table the admin panel manages) and returns the public
      * invoice links so the customer can download their invoice.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, TelegramNotifier $telegram): JsonResponse
     {
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:255'],
@@ -28,6 +32,8 @@ class OrderController extends Controller
             'postal_code' => ['required', 'string', 'max:20'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'payment_method' => ['nullable', 'string', 'max:50'],
+            'delivery_area' => ['nullable', 'string', Rule::in(['inside', 'outside'])],
+            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => [
                 'required',
@@ -71,6 +77,49 @@ class OrderController extends Controller
 
             $address = trim($data['address']).', '.trim($data['city']).' - '.trim($data['postal_code']);
 
+            // Delivery charge is calculated here from the admin delivery
+            // settings (mode / area / district / free-above threshold) —
+            // the browser only chooses the area or district, never a price.
+            $setting = DeliverySetting::current();
+            $districtId = isset($data['district_id']) ? (int) $data['district_id'] : null;
+            $deliveryCharge = $setting->deliveryChargeFor(
+                $subtotal,
+                $data['delivery_area'] ?? null,
+                $districtId,
+            );
+
+            $deliveryArea = match ($setting->mode) {
+                'regular' => $data['delivery_area'] ?? 'inside',
+                'specific' => $districtId
+                    ? mb_substr((string) (District::query()->find($districtId)?->name ?? 'specific'), 0, 20)
+                    : 'specific',
+                default => null,
+            };
+
+            // Quantity wanted per product (one product can appear on
+            // several lines with different variants).
+            $quantities = [];
+            foreach ($lines as $line) {
+                $quantities[$line['product']->id] = ($quantities[$line['product']->id] ?? 0) + $line['quantity'];
+            }
+
+            // "Maintain Stock" (Shop Setting): reject the order when the
+            // shop does not have enough units left.
+            if ($setting->maintain_stock) {
+                foreach ($quantities as $productId => $qty) {
+                    $product = $products->get($productId);
+                    if ($product && ! $setting->stockAllows($product, $qty)) {
+                        throw ValidationException::withMessages([
+                            'items' => ["Not enough stock for \"{$product->title}\" — only {$product->stock_quantity} left."],
+                        ]);
+                    }
+                }
+            }
+
+            // VAT from the admin VAT % setting, on the (discount-free)
+            // storefront subtotal.
+            $vat = $setting->vatAmountFor($subtotal);
+
             $order = Order::query()->create([
                 'order_number' => 'TMP-'.uniqid(),
                 'customer_name' => $data['customer_name'],
@@ -82,12 +131,13 @@ class OrderController extends Controller
                 'channel' => 'Website',
                 'payment_method' => $data['payment_method'] ?? 'Cash on Delivery',
                 'payment_status' => 'pending',
-                // The storefront checkout shows "Delivery: Free", so the
-                // website order total stays subtotal-only like the UI.
-                'delivery_charge' => 0,
+                'delivery_area' => $deliveryArea,
+                'delivery_charge' => $deliveryCharge,
                 'subtotal' => $subtotal,
                 'discount' => 0,
-                'total' => $subtotal,
+                'vat' => $vat,
+                'vat_rate' => $setting->vatRate() > 0 ? $setting->vatRate() : null,
+                'total' => $subtotal + $vat + $deliveryCharge,
                 'internal_note' => $data['notes'] ?? null,
             ]);
 
@@ -106,8 +156,16 @@ class OrderController extends Controller
                 ]);
             }
 
+            foreach ($quantities as $productId => $qty) {
+                $products->get($productId)?->recordSale($qty, (bool) $setting->maintain_stock);
+            }
+
             return $order;
         });
+
+        // Telegram new-order alert (Shop Setting → Telegram Order Alert).
+        // The notifier swallows failures, so checkout never breaks on it.
+        $telegram->notifyNewOrder($order);
 
         $invoiceUrl = route('invoice.public', ['orderNumber' => $order->order_number]);
 
@@ -118,6 +176,7 @@ class OrderController extends Controller
                 'phone' => $order->phone,
                 'item_count' => (int) $order->items()->sum('quantity'),
                 'subtotal' => (float) $order->subtotal,
+                'vat' => (float) $order->vat,
                 'delivery_charge' => (float) $order->delivery_charge,
                 'total' => (float) $order->total,
                 'invoice_url' => $invoiceUrl,

@@ -90,6 +90,7 @@ virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; paddi
 .vs-pi { display: grid; gap: 4px; }
 .vs-cat { font-size: 11px; color: rgba(17, 17, 17, 0.5); }
 .vs-name { font-size: 19px; line-height: 1.22; font-weight: 600; letter-spacing: -0.01em; }
+.vs-kind { font-size: 12.5px; line-height: 1.35; color: rgba(17, 17, 17, 0.55); }
 .vs-price { margin-top: 6px !important; font-size: 14px; font-weight: 600; display: flex; gap: 8px; }
 .vs-price s { font-weight: 400; opacity: 0.45; }
 .vs-colour { font-size: 11px; color: rgba(17, 17, 17, 0.55); }
@@ -252,6 +253,7 @@ virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; paddi
   .vs-pi { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 2px; }
   .vs-cat { display: none; }
   .vs-name { flex-basis: 100%; }
+  .vs-kind { flex-basis: 100%; }
   .vs-price { margin-top: 2px !important; }
   .vs-more { margin: 0 0 0 auto; }
   .vs-gal { margin-top: 10px; gap: 5px; }

@@ -74,6 +74,61 @@ class AdminProductTest extends TestCase
         ]);
     }
 
+    public function test_admin_price_update_syncs_variants_that_followed_the_old_price(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create([
+            'slug' => 'clothing',
+            'name' => 'Clothing',
+            'sort_order' => 0,
+        ]);
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'slug' => 'classic-tee',
+            'title' => 'Classic Tee',
+            'price_cents' => 5000,
+            'currency' => 'INR',
+            'cutout_path' => '/cutouts/classic-tee.webp',
+            'cutout_width' => 600,
+            'cutout_height' => 900,
+            'sort_order' => 0,
+            'is_active' => true,
+            'show_in_vitrine' => true,
+        ]);
+        $following = $product->variants()->create([
+            'sku' => 'CLASSIC-TEE-M',
+            'options' => ['M'],
+            'price_cents' => 5000,
+            'available' => true,
+        ]);
+        $custom = $product->variants()->create([
+            'sku' => 'CLASSIC-TEE-XL',
+            'options' => ['XL'],
+            'price_cents' => 7000,
+            'available' => true,
+        ]);
+
+        $response = $this->actingAs($user)->put(route('admin.products.update', $product), [
+            'category_id' => $category->id,
+            'title' => 'Classic Tee',
+            'price' => '400.00',
+            'old_price' => '500.00',
+            'currency' => 'INR',
+            'cutout_path' => '/cutouts/classic-tee.webp',
+            'cutout_width' => 600,
+            'cutout_height' => 900,
+            'sort_order' => 0,
+            'is_active' => '1',
+            'show_in_vitrine' => '1',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        // Update seshe edit page-e na theke product list-e fire jabe.
+        $response->assertRedirect(route('admin.products.index'));
+        $this->assertSame(40000, $following->refresh()->price_cents);
+        $this->assertSame(7000, $custom->refresh()->price_cents);
+    }
+
     public function test_admin_product_form_renders_new_sections(): void
     {
         $user = User::factory()->create();
