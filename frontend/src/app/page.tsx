@@ -1,4 +1,4 @@
-import VirtualStore from "@/components/virtual-store/VirtualStore";
+import VirtualStoreLoader from "@/components/virtual-store/VirtualStoreLoader";
 
 const apiBase =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ||
@@ -6,8 +6,8 @@ const apiBase =
 
 export default function Home() {
   return (
-    <main className="h-svh w-full">
-      <VirtualStore apiBase={apiBase} />
+    <main className="min-h-svh w-full">
+      <VirtualStoreLoader apiBase={apiBase} />
     </main>
   );
 }

@@ -8,6 +8,8 @@ export const storeConfig = {
   mastSubtitle: "Virtual store",
   hint: "Drag to look around · pick a section below",
   loadingText: "Opening the store",
+  enterStore: "Enter the 3D store",
+  enterStoreHint: "Browse the catalog below, or open the walk-in room",
 
   mannequin: "/cutouts/vs-mannequin.webp",
   posters: [

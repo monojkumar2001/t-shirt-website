@@ -46,10 +46,10 @@ export function registerVirtualStore(apiBase) {
       const col = (n, f) => new THREE.Color(css.getPropertyValue(n).trim() || f);
       const WALL = col('--vs-wall', '#e8e1d6'), FEATURE = col('--vs-feature', '#26342d'), FLOOR = col('--vs-floor', '#c8c0b3'), WOOD = col('--vs-wood', '#c49563'),
         METAL = col('--vs-metal', '#b8955a'), GLOW = col('--vs-glow', '#ffd49a'), INK = col('--vs-logo-ink', '#efe5cf');
-      const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+      const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !matchMedia('(max-width: 760px)').matches, powerPreference: 'high-performance' });
       const light = matchMedia('(max-width: 760px)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
       this.q = { level: light ? 1 : 0 }; // 0 everything · 1 no floor reflection, sharper limit · 2 lower resolution · 3 no shadows
-      renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1.5 : 2));
+      renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1 : 1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
       renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
       const scene = new THREE.Scene();
@@ -71,12 +71,12 @@ export function registerVirtualStore(apiBase) {
         const edge = (x0, y0, x1, y1, a) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(30,22,14,${a})`); gr.addColorStop(1, 'rgba(30,22,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); };
         edge(0, h, 0, h * 0.6, 0.22); edge(0, 0, 0, h * 0.2, 0.12);
         edge(0, 0, w * (wide ? 0.07 : 0.1), 0, 0.2); edge(w, 0, w * (wide ? 0.93 : 0.9), 0, 0.2);
-        for (let i = 0; i < 14000; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.035})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
+        for (let i = 0; i < (light ? 3500 : 7000); i++) { g.fillStyle = `rgba(0,0,0,${rnd() * 0.035})`; g.fillRect(rnd() * w, rnd() * h, 1, 1); }
       });
-      const concrete = paint(1024, 1024, (g, w, h) => {
+      const concrete = paint(light ? 512 : 1024, light ? 512 : 1024, (g, w, h) => {
         g.fillStyle = hex(FLOOR); g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 420; i++) { const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(60,50,40,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
-        for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(40,32,24,${rnd() * 0.06})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
+        for (let i = 0; i < (light ? 180 : 420); i++) { const x = rnd() * w, y = rnd() * h, r = 14 + rnd() * 110, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(60,50,40,0.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+        for (let i = 0; i < (light ? 2500 : 5000); i++) { g.fillStyle = `rgba(40,32,24,${rnd() * 0.06})`; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
         g.strokeStyle = 'rgba(40,30,20,0.12)'; g.lineWidth = 2; for (const p of [w / 3, (2 * w) / 3]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); } // saw cuts
       });
       const grain = paint(512, 1024, (g, w, h) => {
@@ -109,7 +109,7 @@ export function registerVirtualStore(apiBase) {
         metal: new THREE.MeshStandardMaterial({ color: METAL, roughness: 0.28, metalness: 1 }),
         black: new THREE.MeshStandardMaterial({ color: '#1b1a19', roughness: 0.45, metalness: 0.4 }),
         boucle: new THREE.MeshStandardMaterial({ color: '#efe8dc', roughness: 1 }),
-        rug: new THREE.MeshStandardMaterial({ map: paint(512, 512, (g, w, h) => { g.fillStyle = '#b9ab95'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,250,240' : '80,66,50'},${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.strokeStyle = 'rgba(80,66,50,0.25)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2); g.stroke(); }), roughness: 1 }),
+        rug: new THREE.MeshStandardMaterial({ map: paint(light ? 256 : 512, light ? 256 : 512, (g, w, h) => { g.fillStyle = '#b9ab95'; g.fillRect(0, 0, w, h); for (let i = 0; i < (light ? 4000 : 8000); i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,250,240' : '80,66,50'},${rnd() * 0.12})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); } g.strokeStyle = 'rgba(80,66,50,0.25)'; g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2); g.stroke(); }), roughness: 1 }),
         ceramic: new THREE.MeshStandardMaterial({ color: '#d9d0c3', roughness: 0.6 }),
         leaf: new THREE.MeshStandardMaterial({ color: '#6d7c52', roughness: 0.8, side: THREE.DoubleSide }),
         bark: new THREE.MeshStandardMaterial({ color: '#6d5c48', roughness: 1 }),
@@ -142,7 +142,7 @@ export function registerVirtualStore(apiBase) {
       scene.add(new THREE.HemisphereLight('#fff4e6', '#5c5045', 0.55));
       const key = new THREE.DirectionalLight('#fff1dd', 0.9);
       key.position.set(1.5, 7, 2.5); key.target.position.set(0, 0, -1);
-      key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 10; key.shadow.bias = -0.0005;
+      key.castShadow = true; key.shadow.mapSize.set(light ? 512 : 1024, light ? 512 : 1024); key.shadow.radius = 10; key.shadow.bias = -0.0005;
       Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 20 });
       scene.add(key, key.target);
       const can = (x, z, tx, ty, tz) => { // a black track spot on the ceiling, pointed at what it lights
@@ -256,7 +256,7 @@ export function registerVirtualStore(apiBase) {
       const tree = (x, z, s) => {
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * s, 0.24 * s, 0.6 * s, 32), mats.ceramic); pot.position.set(x, 0.3 * s, z); pot.castShadow = true; pot.receiveShadow = true; scene.add(pot);
         const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 1.7 * s, 8), mats.bark); trunk.position.set(x, 1.4 * s, z); trunk.rotation.z = 0.06; trunk.castShadow = true; scene.add(trunk);
-        const n = 1400, leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.02), mats.leaf, n), o = new THREE.Object3D();
+        const n = light ? 400 : 700, leaves = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.07, 0.02), mats.leaf, n), o = new THREE.Object3D();
         for (let i = 0; i < n; i++) {
           const c = Math.floor(rnd() * 6), cx = [0, 0.26, -0.22, 0.14, -0.1, 0.05][c], cy = [2.25, 2.0, 1.95, 1.75, 2.45, 1.6][c], cz = [0, -0.12, 0.14, 0.22, -0.06, -0.2][c];
           const u = rnd() * Math.PI * 2, v = Math.acos(2 * rnd() - 1), r = 0.3 * Math.cbrt(rnd());
@@ -359,17 +359,19 @@ export function registerVirtualStore(apiBase) {
 
       // every piece is its own picture, cut out, at its place
       const loader = new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
-      this.loadPic = (url, done) => loader.load(url.startsWith('//') ? location.protocol + url : url, (bmp) => { const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; renderer.initTexture(t); done(t); });
-      let pending = this.items.length;
-      // Prothom texture elেই room dekhাও — sob 48-ta chobir jonno opekkha
-      // korle first paint onek deri hoy. Baki piece texture ele pop-in hobe,
-      // totokkhon mesh lukano thake (khali texture-e kalo box dekhabe na).
-      const done = () => { this.classList.add('is-ready'); if (--pending <= 0) this.kick && this.kick(); };
+      this.loadPic = (url, done) => loader.load(url.startsWith('//') ? location.protocol + url : url, (bmp) => { const t = new THREE.Texture(bmp); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = light ? 2 : 8; t.needsUpdate = true; renderer.initTexture(t); done(t); });
+      let pending = 0;
+      // First texture unlocks the room; remaining cutouts pop in as they arrive.
+      const texDone = () => {
+        const first = !this.classList.contains('is-ready');
+        this.classList.add('is-ready');
+        pending = Math.max(0, pending - 1);
+        if (first || pending <= 0) this.kick && this.kick();
+      };
       const maxH = Math.max(...clothes.map((i) => this.items[i].px[1]), 1);
       this.pieces = this.items.map((it, i) => {
-        const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 8;
+        const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.anisotropy = light ? 2 : 8;
         let piece = null;
-        loader.load(it.image.startsWith('//') ? location.protocol + it.image : it.image, (bmp) => { tex.image = bmp; tex.needsUpdate = true; renderer.initTexture(tex); if (piece) { piece.mesh.visible = true; piece.sh.visible = !(piece.sit || it.cat === 'caps'); } done(); }, undefined, done);
         const [pw, ph] = it.px;
         let h, base = new THREE.Vector3(), face = 0, hang = false; // face: the way the picture looks (radians about y)
         if (it.cat === 'clothing') {
@@ -390,9 +392,38 @@ export function registerVirtualStore(apiBase) {
         mesh.scale.set(w, h, 1); mesh.position.y = hang ? -h / 2 : 0;
         const sh = shade(w * 1.25, h * 1.05, hang ? 0.16 : 0.12); sh.position.set(0.05, hang ? -h / 2 - 0.03 : -0.02, -0.03); holder.add(sh);
         mesh.visible = false; sh.visible = false;
-        piece = { i, it, holder, mesh, mat, sh, w, h, base: base.clone(), face, hang, label: slots[i] && slots[i].label, sit: !!slots[i], lo: 1, s: 1, z: 0, op: 1, off: 0, sw: 0, swV: 0 };
+        piece = { i, it, holder, mesh, mat, sh, tex, w, h, base: base.clone(), face, hang, label: slots[i] && slots[i].label, sit: !!slots[i], lo: 1, s: 1, z: 0, op: 1, off: 0, sw: 0, swV: 0, texLoading: false };
         return piece;
       });
+      const loadPieceTexture = (i) => {
+        const piece = this.pieces[i];
+        if (!piece || piece.texLoading) return;
+        piece.texLoading = true;
+        pending++;
+        const it = piece.it, tex = piece.tex;
+        loader.load(it.image.startsWith('//') ? location.protocol + it.image : it.image, (bmp) => {
+          tex.image = bmp; tex.needsUpdate = true; renderer.initTexture(tex);
+          piece.mesh.visible = true; piece.sh.visible = !(piece.sit || it.cat === 'caps');
+          texDone();
+        }, undefined, texDone);
+      };
+      // Clothing first (store + rail view); other categories on section change / idle.
+      clothes.forEach(loadPieceTexture);
+      const deferred = this.items.map((_, i) => i).filter((i) => this.items[i].cat !== 'clothing');
+      let di = 0;
+      const pumpDeferred = () => {
+        if (di >= deferred.length) return;
+        loadPieceTexture(deferred[di++]);
+        if (di < deferred.length) {
+          if (typeof requestIdleCallback === 'function') requestIdleCallback(pumpDeferred, { timeout: 900 });
+          else setTimeout(pumpDeferred, 60);
+        }
+      };
+      setTimeout(pumpDeferred, light ? 400 : 120);
+      this.ensureCatTextures = (cat) => {
+        if (!cat || cat === 'store' || cat === 'clothing') return;
+        this.items.forEach((it, i) => { if (it.cat === cat) loadPieceTexture(i); });
+      };
       this.lists = { clothing: clothes, caps, bags, shoes };
       this.railHalf = ((clothes.length - 1) * RAIL.gap) / 2;
 
@@ -418,9 +449,10 @@ export function registerVirtualStore(apiBase) {
 
       const caption = this.querySelector('[data-caption]'), sheet = this.querySelector('[data-panel]');
       let raf = 0, last = 0, seen = false;
-      const DRIFT_END = 25; // seconds of slow idle turn before the room rests and stops drawing
+      const DRIFT_END = light ? 5 : 7; // seconds of slow idle turn before the room rests and stops drawing
       const frame = (now) => {
         raf = 0;
+        if (document.hidden) { last = 0; return; }
         // at most 60 frames a second (120 Hz screens would double the work for no gain), 30 while only drifting
         if (last && now - last < (this.lazy ? 32 : 15)) { raf = requestAnimationFrame(frame); return; }
         const dt = Math.min(0.033, last ? (now - last) / 1000 : 0.016); last = now;
@@ -573,7 +605,9 @@ export function registerVirtualStore(apiBase) {
       }
       cv.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
       const io = new IntersectionObserver((en) => { seen = en[0].isIntersecting; if (seen) this.kick(); }); io.observe(this);
-      this.cleanup = () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); renderer.dispose(); };
+      const onVis = () => { if (!document.hidden) this.kick(); };
+      document.addEventListener('visibilitychange', onVis);
+      this.cleanup = () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', onVis); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); renderer.dispose(); };
     }
 
     /* ───── the menu, the panel, the cart ───── */
@@ -735,6 +769,7 @@ export function registerVirtualStore(apiBase) {
       if (mode === 'clothing') { st.railTo = st.railX = 0; }
       this.classList.toggle('is-store', mode === 'store');
       this.querySelectorAll('[data-go]').forEach((b) => b.setAttribute('aria-current', b.dataset.go === mode));
+      this.ensureCatTextures && this.ensureCatTextures(mode);
       this.kick && this.kick();
     }
     open(i) {
@@ -1185,7 +1220,7 @@ export function registerVirtualStore(apiBase) {
     }
   }
 
-  void bootstrapFromApi().finally(function () {
-    if (!customElements.get('virtual-store')) customElements.define('virtual-store', VirtualStore);
-  });
+  // Define immediately so the room can boot; catalog/theme fetch runs in the background.
+  if (!customElements.get('virtual-store')) customElements.define('virtual-store', VirtualStore);
+  void bootstrapFromApi();
 }

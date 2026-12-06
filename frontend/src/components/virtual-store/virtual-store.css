@@ -14,7 +14,19 @@
   }
   :root { --header-height: 0px; --header-group-height: 0px; }
   html, body { margin: 0; height: 100%; background: #e8e1d6; overflow: hidden; }
+  /* Flat / mobile catalog: allow page scroll instead of locking to the 3D viewport */
+  html:has(virtual-store.vs.is-flat),
+  body:has(virtual-store.vs.is-flat) {
+    height: auto;
+    min-height: 100%;
+    overflow: auto;
+  }
   .shopify-section.section-virtual-store { display: block; }
+  .shopify-section.section-virtual-store:has(virtual-store.vs.is-flat),
+  main:has(virtual-store.vs.is-flat) {
+    height: auto !important;
+    min-height: 100svh;
+  }
   .demo-banner {
     position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 40;
     max-width: min(920px, calc(100% - 24px)); margin: 0; padding: 0;
@@ -39,9 +51,25 @@ virtual-store p, virtual-store h2 { margin: 0; }
 .vs.is-ready .vs-loading { opacity: 0; }
 .vs-flat { display: none; }
 virtual-store.vs.is-flat { height: auto; min-height: 0; overflow: visible; padding: clamp(56px, 8vw, 96px) clamp(16px, 4vw, 48px) clamp(32px, 5vw, 64px); background: var(--vs-wall, #efe9df); }
-.vs.is-flat > :not(.vs-flat):not(.vs-mast):not(.vs-toast):not(script) { display: none !important; }
+.vs.is-flat > :not(.vs-flat):not(.vs-mast):not(.vs-toast):not(.vs-enter):not(script) { display: none !important; }
 .vs.is-flat .vs-flat { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr)); gap: clamp(12px, 2vw, 24px); }
 .vs.is-flat .vs-mast { top: 22px; color: #111; text-shadow: none; }
+.vs-enter {
+  position: relative; z-index: 4; display: none; grid-template-columns: 1fr; gap: 10px;
+  justify-items: center; margin: 0 auto 1.25rem; max-width: 28rem; text-align: center;
+}
+.vs.is-flat .vs-enter { display: grid; }
+.vs-enter-hint { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(17, 17, 17, 0.55); }
+.vs-enter-btn {
+  appearance: none; border: 0; cursor: pointer;
+  padding: 12px 22px; border-radius: 999px;
+  background: #111; color: #fff; font-size: 14px; font-weight: 600;
+  box-shadow: 0 10px 28px rgba(20, 20, 20, 0.18);
+  transition: transform 0.2s, opacity 0.2s, background 0.2s;
+}
+.vs-enter-btn:hover:not(:disabled) { transform: translateY(-1px); background: #222; }
+.vs-enter-btn:disabled { opacity: 0.65; cursor: wait; }
+.vs.is-entering .vs-loading { opacity: 0.7; }
 .vs-card { display: grid; gap: 4px; color: inherit; text-decoration: none; }
 .vs-card { min-width: 0; }
 .vs-card-pic { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 14px; background: rgba(255, 255, 255, 0.55); }

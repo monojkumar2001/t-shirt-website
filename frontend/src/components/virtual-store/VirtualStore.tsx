@@ -1,10 +1,23 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type * as React from "react";
 import "./virtual-store.css";
 import demoItems from "./demo-items.json";
 import { storeConfig } from "@/lib/store-config";
+
+/** Same heuristics as engine build() — phones / low RAM skip auto WebGL. */
+function isLightDevice(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const narrow = window.matchMedia("(max-width: 760px)").matches;
+    const cores = navigator.hardwareConcurrency || 8;
+    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8;
+    return narrow || cores <= 4 || memory <= 4;
+  } catch {
+    return false;
+  }
+}
 
 /* React/TS-ke <virtual-store> custom element chinano */
 declare module "react" {
@@ -63,7 +76,7 @@ type DemoItem = (typeof demoItems)[number];
 
 /** WebGL na thakle / engine load hote deri hole: simple grid + list banao.
  *  Original static file-er 5333-5351 line-er fallback script-er React version. */
-function setupFallback(el: HTMLElement) {
+function setupFallback(el: HTMLElement, opts?: { forceFlat?: boolean; skipTimeout?: boolean }) {
   const list = el.querySelector<HTMLElement>("[data-list]");
   const grid = el.querySelector<HTMLElement>("[data-flat]");
   if (list) list.innerHTML = "";
@@ -88,7 +101,7 @@ function setupFallback(el: HTMLElement) {
       const im = document.createElement("img");
       // Grid sudhu fallback (is-flat) holei lage — 3D room cholle ei chobi
       // load kore labh nei, room eki chobi texture hishebe abar anbe.
-      if (el.classList.contains("is-flat")) im.src = it.thumb || it.image;
+      if (el.classList.contains("is-flat") || opts?.forceFlat) im.src = it.thumb || it.image;
       else im.dataset.src = it.thumb || it.image;
       im.onerror = () => {
         im.style.display = "none";
@@ -113,7 +126,7 @@ function setupFallback(el: HTMLElement) {
   });
 
   // Fallback grid active holei kebol tar chobi load koro
-  if (grid && !el.classList.contains("is-flat")) {
+  if (grid && !el.classList.contains("is-flat") && !opts?.forceFlat) {
     const mo = new MutationObserver(() => {
       if (!el.classList.contains("is-flat")) return;
       mo.disconnect();
@@ -131,13 +144,15 @@ function setupFallback(el: HTMLElement) {
   } catch {
     gl = null;
   }
-  if (!gl) {
+  if (!gl || opts?.forceFlat) {
     el.classList.add("is-flat");
-    return;
+    return () => {};
   }
-  window.setTimeout(() => {
+  if (opts?.skipTimeout) return () => {};
+  const tid = window.setTimeout(() => {
     if (!(el as StoreElement).built) el.classList.add("is-flat");
   }, 25000);
+  return () => window.clearTimeout(tid);
 }
 
 /** Local cart stub — Add to Cart jeno hard-fail na kore (original 6278-6292). */
@@ -168,6 +183,20 @@ function installCartStub() {
 export default function VirtualStore({ apiBase }: { apiBase: string }) {
   const ref = useRef<HTMLElement | null>(null);
   const cfg = storeConfig;
+  const [gated, setGated] = useState(false);
+  const [entering, setEntering] = useState(false);
+  const clearFlatTimeout = useRef<(() => void) | null>(null);
+
+  const bootEngine = useCallback(
+    (cancelled: () => boolean) => {
+      return import("./engine")
+        .then((m) => {
+          if (!cancelled()) m.registerVirtualStore(resolveApiBase(apiBase));
+        })
+        .catch((e) => console.warn("virtual-store: engine load failed", e));
+    },
+    [apiBase],
+  );
 
   useEffect(() => {
     const el = ref.current as StoreElement | null;
@@ -177,19 +206,43 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
     el._initialItems = demoItems;
     el._initialWords = cfg.words;
 
-    setupFallback(el);
     installCartStub();
 
+    const light = isLightDevice();
+    setGated(light);
+
+    if (light) {
+      el.classList.add("is-flat");
+      clearFlatTimeout.current = setupFallback(el, { forceFlat: true, skipTimeout: true }) || null;
+      return () => {
+        clearFlatTimeout.current?.();
+      };
+    }
+
+    clearFlatTimeout.current = setupFallback(el) || null;
     let cancelled = false;
-    import("./engine")
-      .then((m) => {
-        if (!cancelled) m.registerVirtualStore(resolveApiBase(apiBase));
-      })
-      .catch((e) => console.warn("virtual-store: engine load failed", e));
+    void bootEngine(() => cancelled);
     return () => {
       cancelled = true;
+      clearFlatTimeout.current?.();
     };
-  }, [apiBase, cfg.words]);
+  }, [apiBase, cfg.words, bootEngine]);
+
+  const enterStore = useCallback(() => {
+    const el = ref.current as StoreElement | null;
+    if (!el || entering) return;
+    setEntering(true);
+    clearFlatTimeout.current?.();
+    clearFlatTimeout.current = null;
+    // Must clear is-flat before CE upgrade — start() bails while flat.
+    el.classList.remove("is-flat");
+    el.classList.add("is-entering");
+    setGated(false);
+    void bootEngine(() => false).finally(() => {
+      el.classList.remove("is-entering");
+      setEntering(false);
+    });
+  }, [bootEngine, entering]);
 
   return (
     <>
@@ -228,6 +281,14 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             <b>{cfg.brand}</b>
             <span>{cfg.mastSubtitle}</span>
           </div>
+          {gated ? (
+            <div className="vs-enter">
+              <p className="vs-enter-hint">{cfg.enterStoreHint}</p>
+              <button type="button" className="vs-enter-btn" onClick={enterStore} disabled={entering}>
+                {entering ? cfg.loadingText : cfg.enterStore}
+              </button>
+            </div>
+          ) : null}
           <button type="button" className="vs-cart-button" data-cart-button aria-label="Open cart" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 4h2l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h7.9a1.6 1.6 0 0 0 1.6-1.3L20.5 8H6" />
