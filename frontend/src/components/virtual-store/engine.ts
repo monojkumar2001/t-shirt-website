@@ -174,20 +174,21 @@ export function registerVirtualStore(apiBase) {
       box(half * 2 + 1.2, 0.1, 0.38, wood, 0, 0.05, ROOM.z0 + 0.19);
       box(half * 2 + 1.2, 0.008, 0.02, mats.light, 0, 0.004, ROOM.z0 + 0.39).castShadow = false;
 
-      const brand = this.dataset.brand || 'Store';
+      // Wall mark: fixed store name only (no logo image; ignore live APP_NAME).
+      const brand = 'Vibes Veste';
       const drawLogo = (g, w, h) => {
         g.clearRect(0, 0, w, h);
         const fam = css.getPropertyValue('--vs-logo').trim() || 'Archivo';
         let size = 300; g.font = `italic 900 ${size}px ${fam}, Arial Black, sans-serif`;
         while (g.measureText(brand.toUpperCase()).width > w * 0.9 && size > 60) { size -= 10; g.font = `italic 900 ${size}px ${fam}, Arial Black, sans-serif`; }
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.shadowColor = 'rgba(255,214,150,0.55)'; g.shadowBlur = 40; g.fillStyle = hex(INK); g.fillText(brand.toUpperCase(), w / 2, h / 2); // a soft halo, as if backlit
+        g.shadowColor = 'rgba(255,214,150,0.55)'; g.shadowBlur = 40; g.fillStyle = hex(INK); g.fillText(brand.toUpperCase(), w / 2, h / 2);
         g.shadowBlur = 0; g.fillText(brand.toUpperCase(), w / 2, h / 2);
       };
       const logo = paint(2048, 512, drawLogo);
       const logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshBasicMaterial({ map: logo, transparent: true, depthWrite: false }));
       logoMesh.position.set(0, 2.78, ROOM.z0 + 0.03); scene.add(logoMesh);
-      glow(3.2, 1.2, 0, 2.78, ROOM.z0 + 0.015, 0, 0.12, haloTex);
+      glow(3.2, 1.2, 0, 2.78, ROOM.z0 + 0.015, 0, 0.12, glowTex);
       this.logoTex = logo;
       document.fonts && document.fonts.ready.then(() => { drawLogo(logo.image.getContext('2d'), 2048, 512); logo.needsUpdate = true; this.kick && this.kick(); });
 
@@ -1197,9 +1198,9 @@ export function registerVirtualStore(apiBase) {
       const data = await res.json();
       if (data.theme) applyThemeColors(data.theme);
       if (data.brand && el) {
-        el.dataset.brand = data.brand;
-        const mast = el.querySelector('.vs-mast b');
-        if (mast) mast.textContent = data.brand;
+        // Wall name stays "Vibes Veste" — do not overwrite from live APP_NAME.
+        const mastLogo = el.querySelector('.vs-mast-logo');
+        if (mastLogo) mastLogo.setAttribute('alt', 'Vibes Veste');
       }
       if (data.slogan && el) el.dataset.slogan = data.slogan;
       if (Array.isArray(data.items) && el) {

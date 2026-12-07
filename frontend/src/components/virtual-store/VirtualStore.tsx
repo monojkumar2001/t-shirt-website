@@ -1,23 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type * as React from "react";
 import "./virtual-store.css";
 import demoItems from "./demo-items.json";
 import { storeConfig } from "@/lib/store-config";
-
-/** Same heuristics as engine build() — phones / low RAM skip auto WebGL. */
-function isLightDevice(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    const narrow = window.matchMedia("(max-width: 760px)").matches;
-    const cores = navigator.hardwareConcurrency || 8;
-    const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8;
-    return narrow || cores <= 4 || memory <= 4;
-  } catch {
-    return false;
-  }
-}
 
 /* React/TS-ke <virtual-store> custom element chinano */
 declare module "react" {
@@ -26,6 +13,7 @@ declare module "react" {
       "virtual-store": React.HTMLAttributes<HTMLElement> & {
         ref?: React.Ref<HTMLElement>;
         "data-brand"?: string;
+        "data-logo"?: string;
         "data-slogan"?: string;
         "data-mannequin"?: string;
         "data-posters"?: string;
@@ -183,8 +171,6 @@ function installCartStub() {
 export default function VirtualStore({ apiBase }: { apiBase: string }) {
   const ref = useRef<HTMLElement | null>(null);
   const cfg = storeConfig;
-  const [gated, setGated] = useState(false);
-  const [entering, setEntering] = useState(false);
   const clearFlatTimeout = useRef<(() => void) | null>(null);
 
   const bootEngine = useCallback(
@@ -208,17 +194,8 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
 
     installCartStub();
 
-    const light = isLightDevice();
-    setGated(light);
-
-    if (light) {
-      el.classList.add("is-flat");
-      clearFlatTimeout.current = setupFallback(el, { forceFlat: true, skipTimeout: true }) || null;
-      return () => {
-        clearFlatTimeout.current?.();
-      };
-    }
-
+    // No "Enter the 3D store" gate — always boot the room. WebGL fail
+    // still falls back to the flat catalog via setupFallback().
     clearFlatTimeout.current = setupFallback(el) || null;
     let cancelled = false;
     void bootEngine(() => cancelled);
@@ -227,22 +204,6 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
       clearFlatTimeout.current?.();
     };
   }, [apiBase, cfg.words, bootEngine]);
-
-  const enterStore = useCallback(() => {
-    const el = ref.current as StoreElement | null;
-    if (!el || entering) return;
-    setEntering(true);
-    clearFlatTimeout.current?.();
-    clearFlatTimeout.current = null;
-    // Must clear is-flat before CE upgrade — start() bails while flat.
-    el.classList.remove("is-flat");
-    el.classList.add("is-entering");
-    setGated(false);
-    void bootEngine(() => false).finally(() => {
-      el.classList.remove("is-entering");
-      setEntering(false);
-    });
-  }, [bootEngine, entering]);
 
   return (
     <>
@@ -253,6 +214,7 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
           id="vs-local"
           className="vs is-store"
           data-brand={cfg.brand}
+          data-logo={cfg.logo}
           data-slogan={cfg.slogan}
           data-mannequin={cfg.mannequin}
           data-posters={cfg.posters.join("|")}
@@ -274,21 +236,17 @@ export default function VirtualStore({ apiBase }: { apiBase: string }) {
             data-canvas
           />
           <div className="vs-vignette" aria-hidden="true" />
-          <p className="vs-loading" aria-hidden="true">
-            {cfg.loadingText}
-          </p>
+          <div className="vs-loading" aria-hidden="true">
+            <span>{cfg.loadingText}</span>
+            <div className="vs-bounce-loader">
+              <span /><span /><span /><span />
+            </div>
+          </div>
           <div className="vs-mast">
-            <b>{cfg.brand}</b>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="vs-mast-logo" src={cfg.logo} alt={cfg.brand} width={120} height={120} />
             <span>{cfg.mastSubtitle}</span>
           </div>
-          {gated ? (
-            <div className="vs-enter">
-              <p className="vs-enter-hint">{cfg.enterStoreHint}</p>
-              <button type="button" className="vs-enter-btn" onClick={enterStore} disabled={entering}>
-                {entering ? cfg.loadingText : cfg.enterStore}
-              </button>
-            </div>
-          ) : null}
           <button type="button" className="vs-cart-button" data-cart-button aria-label="Open cart" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 4h2l2.4 11.2a1.6 1.6 0 0 0 1.6 1.3h7.9a1.6 1.6 0 0 0 1.6-1.3L20.5 8H6" />
