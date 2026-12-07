@@ -3,13 +3,13 @@
  * Brand, menu, label, chobi bodlate VirtualStore.tsx / engine.ts khulte hobe na.
  */
 export const storeConfig = {
-  brand: "vibesveste",
+  brand: "Vibes Veste",
   slogan: "Made to be worn · since 2026",
   mastSubtitle: "Virtual store",
   hint: "Drag to look around · pick a section below",
   loadingText: "Opening the store",
-  enterStore: "Enter the 3D store",
-  enterStoreHint: "Browse the catalog below, or open the walk-in room",
+  /** Mast mark only — wall uses text "Vibes Veste", not this image. */
+  logo: "/logo.png",
 
   mannequin: "/cutouts/vs-mannequin.webp",
   posters: [
